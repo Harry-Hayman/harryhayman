@@ -1,0 +1,541 @@
+---
+export const prerender = true;
+
+import { getCollection } from "astro:content";
+import { Image, getImage } from "astro:assets";
+import AppLayout from "@layouts/AppLayout.astro";
+import { absolute, postPath } from "../../lib/paths";
+import {
+  PERSON_ID,
+  copy,
+  entityBySlug,
+  formatDate,
+  networkAnchor,
+  projects,
+  workPath,
+} from "@data/work";
+
+/*
+ * One page per project in src/data/work.ts. The facts (role, dates, credits,
+ * links, images) come from that file; the words come from work.copy.json.
+ */
+export async function getStaticPaths() {
+  const pages = projects.filter((project) => project.page);
+  const posts = await getCollection("blog");
+
+  return pages.map((project, index) => ({
+    params: { slug: project.slug },
+    props: {
+      project,
+      previous: pages[(index - 1 + pages.length) % pages.length]!,
+      next: pages[(index + 1) % pages.length]!,
+      posts: project.relatedPosts
+        .map((slug) => posts.find((post) => post.slug === slug))
+        .filter((post) => post !== undefined)
+        .map((post) => ({
+          slug: post.slug,
+          title: post.data.title,
+          date: post.data.pubDate,
+        })),
+    },
+  }));
+}
+
+const { project, previous, next, posts } = Astro.props;
+const text = copy.projects[project.slug];
+const lede = text?.lede ?? "";
+const url = absolute(workPath(project.slug));
+
+const cover = project.cover;
+const contain = cover?.fit === "contain";
+const related = project.relatedNetwork
+  .map((slug) => entityBySlug(slug))
+  .filter((entity) => entity !== undefined);
+
+/* Share image and film poster, sized once here. */
+const shareImage = cover
+  ? await getImage({ src: cover.src, width: Math.min(1200, cover.src.width), format: "jpg", quality: 80 })
+  : null;
+const film = project.sections.find((section) => section.video)?.video;
+const filmPoster = film
+  ? await getImage({ src: film.poster, width: 1280, format: "webp", quality: 72 })
+  : null;
+
+const pageTitle = `${project.title} | Harry Hayman`;
+
+/* ---- Structured data ---- */
+/* The documentary already has a node in the site-wide graph; this page adds to it. */
+const workId =
+  project.slug === "i-am-hungry-in-philadelphia"
+    ? "https://harryhayman.com/#i-am-hungry-in-philadelphia"
+    : `${url}#work`;
+const isVenture = project.schemaType === "Project";
+const isFilm = project.schemaType === "Movie";
+const creditNamed = (role: string) => project.credits.find((credit) => credit.role === role);
+const director = creditNamed("Director");
+const company = creditNamed("Production company") ?? creditNamed("Production");
+const imageUrl = shareImage ? new URL(shareImage.src, Astro.site).href : undefined;
+
+const workSchema = {
+  "@type": project.schemaType,
+  "@id": workId,
+  name: project.title,
+  ...(project.subtitle ? { alternateName: `${project.title}: ${project.subtitle}` } : {}),
+  description: lede,
+  mainEntityOfPage: { "@id": `${url}#webpage` },
+  ...(imageUrl ? { image: imageUrl } : {}),
+  ...(isVenture
+    ? { founder: { "@id": PERSON_ID }, foundingDate: project.started, url }
+    : {
+        [project.schemaRole]: { "@id": PERSON_ID },
+        dateCreated: project.started,
+        inLanguage: "en-US",
+        creativeWorkStatus: project.status,
+      }),
+  ...(isFilm && director ? { director: { "@type": "Person", name: director.name } } : {}),
+  ...(isFilm && company
+    ? {
+        productionCompany: {
+          "@type": "Organization",
+          name: company.name,
+          ...(company.href ? { url: company.href } : {}),
+        },
+      }
+    : {}),
+  ...(project.links.length ? { sameAs: project.links.map((link) => link.href) } : {}),
+  ...(film ? { subjectOf: { "@id": `${url}#film` } } : {}),
+};
+
+const pageSchema = {
+  "@type": "WebPage",
+  "@id": `${url}#webpage`,
+  url,
+  name: pageTitle,
+  description: text?.meta_description ?? lede,
+  inLanguage: "en-US",
+  isPartOf: { "@id": "https://harryhayman.com/#website" },
+  about: { "@id": PERSON_ID },
+  mainEntity: { "@id": workId },
+  breadcrumb: { "@id": `${url}#breadcrumb` },
+  ...(imageUrl ? { primaryImageOfPage: imageUrl } : {}),
+};
+
+const filmSchema =
+  film && filmPoster
+    ? {
+        "@type": "VideoObject",
+        "@id": `${url}#film`,
+        name: film.title,
+        description: film.caption,
+        thumbnailUrl: new URL(filmPoster.src, Astro.site).href,
+        contentUrl: absolute(film.src),
+        uploadDate: film.published,
+        duration: `PT${film.seconds}S`,
+        about: { "@id": workId },
+      }
+    : null;
+
+const breadcrumbSchema = {
+  "@type": "BreadcrumbList",
+  "@id": `${url}#breadcrumb`,
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: absolute("/") },
+    { "@type": "ListItem", position: 2, name: "Work", item: absolute("/work/") },
+    { "@type": "ListItem", position: 3, name: project.title },
+  ],
+};
+
+const facts = [
+  { label: "Role", value: project.role },
+  { label: "Years", value: project.years },
+  { label: "Status", value: project.status },
+];
+
+/* On the project's own page an event does not need the project's name in front of it. */
+const ownLabel = (label: string) =>
+  label.startsWith(`${project.title}: `)
+    ? label.slice(project.title.length + 2).replace(/^./, (first) => first.toUpperCase())
+    : label;
+
+/* How many columns a section's pictures take: one wide, a pair, or a row of three. */
+const galleryCols = (count: number) =>
+  count === 1 ? "" : count === 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2";
+---
+
+<AppLayout
+  title={pageTitle}
+  description={text?.meta_description ?? lede}
+  jsonLd={[workSchema, pageSchema, ...(filmSchema ? [filmSchema] : []), breadcrumbSchema]}
+  ogImage={shareImage && cover ? { src: shareImage.src, alt: cover.alt } : undefined}
+>
+  <article>
+    <!-- Header -->
+    <header class="wrap pt-8 sm:pt-12">
+      <nav aria-label="Breadcrumb" class="mb-8 text-sm text-[rgb(var(--text-muted))]">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a href="/" class="hover:text-[rgb(var(--accent))]">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/work/" class="hover:text-[rgb(var(--accent))]">Work</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-[rgb(var(--text-secondary))]">{project.title}</li>
+        </ol>
+      </nav>
+
+      <div class:list={["grid gap-10 lg:grid-cols-12", contain ? "lg:items-center" : "lg:items-end"]}>
+        <div class:list={[contain ? "lg:col-span-7" : "lg:col-span-8"]}>
+          <p class="chip chip-accent text-[0.75rem] uppercase tracking-[0.14em]">{project.kind}</p>
+          <h1 class="display-2 mt-5 text-[rgb(var(--text-primary))]">{project.title}</h1>
+          {
+            project.subtitle && (
+              <p class="mt-3 font-serif text-xl italic text-[rgb(var(--text-secondary))] sm:text-2xl">
+                {project.subtitle}
+              </p>
+            )
+          }
+          <p class="lede mt-6 max-w-3xl">{lede}</p>
+        </div>
+
+        {
+          contain && cover && (
+            <figure class="lg:col-span-5">
+              <div class="panel-sunken flex items-center justify-center p-5 sm:p-8">
+                <Image
+                  src={cover.src}
+                  alt={cover.alt}
+                  class="max-h-[26rem] w-auto max-w-full rounded-md shadow-[var(--shadow-2)]"
+                  widths={[360, 560, 840].filter((width) => width <= cover.src.width)}
+                  sizes="(max-width: 1024px) 90vw, 420px"
+                  format="webp"
+                  quality={72}
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </div>
+            </figure>
+          )
+        }
+      </div>
+
+      <dl class="mt-10 grid border-y border-[rgb(var(--nav-border))] sm:grid-cols-3 sm:divide-x sm:divide-[rgb(var(--nav-border))]">
+        {
+          facts.map((fact, index) => (
+            <div class:list={["px-1 py-4 sm:px-5", index > 0 && "border-t border-[rgb(var(--nav-border))] sm:border-t-0"]}>
+              <dt class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+                {fact.label}
+              </dt>
+              <dd class="mt-1 font-medium text-[rgb(var(--text-primary))]">{fact.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <!-- Hero picture -->
+    {
+      cover && !contain && (
+        <figure class="wrap mt-10">
+          <div class="work-frame aspect-[4/3] sm:aspect-[16/9]">
+            <Image
+              src={cover.src}
+              alt={cover.alt}
+              class="h-full w-full object-cover"
+              style={cover.position ? `object-position: ${cover.position}` : undefined}
+              widths={[640, 960, 1280, 1920].filter((width) => width <= cover.src.width)}
+              sizes="(max-width: 1200px) 100vw, 1152px"
+              format="webp"
+              quality={70}
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+        </figure>
+      )
+    }
+
+    <!-- Sections -->
+    {
+      project.sections.map((section) => {
+        const paragraphs = text?.blocks?.[section.block] ?? [];
+        const images = section.images ?? [];
+        return (
+          <section class="wrap section-tight" aria-labelledby={`section-${section.block}`}>
+            <div class="grid gap-x-10 gap-y-5 lg:grid-cols-12">
+              <h2 id={`section-${section.block}`} class="heading-2 lg:col-span-4">
+                {section.heading}
+              </h2>
+              <div class="work-copy lg:col-span-8">
+                {paragraphs.map((paragraph) => (
+                  <p>{paragraph}</p>
+                ))}
+                {section.links && (
+                  <p class="flex flex-wrap gap-3 pt-2">
+                    {section.links.map((link) => (
+                      <a href={link.href} target="_blank" rel="noopener" class="btn btn-secondary">
+                        {link.label}
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H9m8 0v8" />
+                        </svg>
+                        <span class="sr-only">(opens in a new tab)</span>
+                      </a>
+                    ))}
+                  </p>
+                )}
+                {section.links?.some((link) => link.note) && (
+                  <p class="meta">
+                    {section.links
+                      .filter((link) => link.note)
+                      .map((link) => link.note)
+                      .join(" ")}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {section.video && filmPoster && (
+              <figure class="mt-10">
+                <div class="work-frame aspect-video bg-black">
+                  <video
+                    controls
+                    playsinline
+                    preload="none"
+                    poster={filmPoster.src}
+                    class="h-full w-full"
+                    aria-label={section.video.title}
+                  >
+                    <source src={section.video.src} type="video/mp4" />
+                  </video>
+                </div>
+                <figcaption class="meta mt-3">{section.video.caption}</figcaption>
+              </figure>
+            )}
+
+            {images.length > 0 && (
+              <div class:list={["mt-10 grid gap-5 lg:gap-6", galleryCols(images.length)]}>
+                {images.map((image) => (
+                  <figure>
+                    <div
+                      class:list={[
+                        "work-frame",
+                        image.fit === "contain" ? "bg-[rgb(var(--surface-sunken))]" : "aspect-[16/10]",
+                      ]}
+                    >
+                      <Image
+                        src={image.src}
+                        alt={image.alt}
+                        class:list={[
+                          image.fit === "contain" ? "h-auto w-full" : "h-full w-full object-cover",
+                        ]}
+                        widths={[480, 720, 1080, 1440].filter((width) => width <= image.src.width)}
+                        sizes={
+                          images.length === 1
+                            ? "(max-width: 1200px) 100vw, 1152px"
+                            : "(max-width: 640px) 100vw, 560px"
+                        }
+                        format="webp"
+                        quality={68}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    {image.caption && <figcaption class="meta mt-2.5">{image.caption}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })
+    }
+
+    <!-- Credits, record, links -->
+    <section
+      class="mt-6 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
+      aria-label="Credits and record"
+    >
+      <div class="wrap section-tight grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <h2 class="kicker font-sans">Credits</h2>
+          <dl class="mt-4 grid gap-3">
+            {
+              project.credits.map((credit) => (
+                <div>
+                  <dt class="text-sm text-[rgb(var(--text-muted))]">{credit.role}</dt>
+                  <dd class="font-medium text-[rgb(var(--text-primary))]">
+                    {credit.href ? (
+                      <a
+                        href={credit.href}
+                        target="_blank"
+                        rel="noopener"
+                        class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 hover:text-[rgb(var(--accent))]"
+                      >
+                        {credit.name}
+                      </a>
+                    ) : credit.name === "Harry Hayman" ? (
+                      <a
+                        href="/about/"
+                        class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 hover:text-[rgb(var(--accent))]"
+                      >
+                        {credit.name}
+                      </a>
+                    ) : (
+                      credit.name
+                    )}
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+
+        <div>
+          <h2 class="kicker font-sans">On the record</h2>
+          <ol class="mt-4 grid gap-3">
+            {
+              project.events.map((event) => (
+                <li>
+                  <time datetime={event.date} class="block text-sm text-[rgb(var(--text-muted))]">
+                    {formatDate(event.date)}
+                    {event.source && <span> ({event.source})</span>}
+                  </time>
+                  <span class="font-medium text-[rgb(var(--text-primary))]">
+                    {ownLabel(event.label)}
+                  </span>
+                </li>
+              ))
+            }
+          </ol>
+          <a href="/work/#timeline" class="link-more mt-5">
+            Full timeline
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="md:col-span-2 lg:col-span-1">
+          {
+            project.links.length > 0 && (
+              <div class="mb-8">
+                <h2 class="kicker font-sans">Find it online</h2>
+                <ul class="mt-4 grid gap-3">
+                  {project.links.map((link) => (
+                    <li>
+                      <a href={link.href} target="_blank" rel="noopener" class="link-more">
+                        {link.label}
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H9m8 0v8" />
+                        </svg>
+                        <span class="sr-only">(opens in a new tab)</span>
+                      </a>
+                      {link.note && <p class="meta mt-1">{link.note}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+          {
+            related.length > 0 && (
+              <div>
+                <h2 class="kicker font-sans">Connected to</h2>
+                <ul class="mt-4 flex flex-wrap gap-2">
+                  {related.map((entity) => (
+                    <li>
+                      <a href={networkAnchor(entity.slug)} class="chip">
+                        {entity.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Harry's own writing on it -->
+    {
+      posts.length > 0 && (
+        <section class="wrap section-tight" aria-labelledby="writing-heading">
+          <div class="section-head">
+            <div>
+              <p class="kicker">From the blog</p>
+              <h2 id="writing-heading" class="heading-2 mt-3">Harry's writing on this</h2>
+            </div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            {posts.map((post) => (
+              <a href={postPath(post.slug)} class="card card-link group flex flex-col p-5">
+                <time
+                  datetime={post.date.toISOString()}
+                  class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]"
+                >
+                  {post.date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                </time>
+                <span class="mt-2 font-serif text-lg font-bold leading-snug text-[rgb(var(--text-primary))] transition-colors group-hover:text-[rgb(var(--accent))]">
+                  {post.title}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- More work -->
+    <nav aria-label="More work" class="wrap mt-12 grid gap-4 sm:grid-cols-2">
+      <a href={workPath(previous.slug)} class="card card-link group flex flex-col p-5">
+        <span class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+          Previous project
+        </span>
+        <span class="mt-2 font-serif font-bold leading-snug text-[rgb(var(--text-primary))] transition-colors group-hover:text-[rgb(var(--accent))]">
+          {previous.title}
+        </span>
+      </a>
+      <a href={workPath(next.slug)} class="card card-link group flex flex-col p-5 sm:text-right">
+        <span class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+          Next project
+        </span>
+        <span class="mt-2 font-serif font-bold leading-snug text-[rgb(var(--text-primary))] transition-colors group-hover:text-[rgb(var(--accent))]">
+          {next.title}
+        </span>
+      </a>
+    </nav>
+
+    <div class="wrap mt-10 flex flex-wrap justify-center gap-3 pb-4">
+      <a href="/work/" class="btn btn-secondary">All of Harry's work</a>
+      <a href="/contact/" class="btn btn-primary">Get in touch with Harry</a>
+    </div>
+  </article>
+</AppLayout>
+
+<style>
+  /* Every picture and the film sit in the same frame. */
+  .work-frame {
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    border: 1px solid rgb(var(--nav-border));
+    box-shadow: var(--shadow-2);
+  }
+
+  .work-copy {
+    display: grid;
+    gap: 1.1rem;
+    max-width: 44rem;
+  }
+
+  .work-copy > p {
+    font-size: 1.0625rem;
+    line-height: 1.8;
+    color: rgb(var(--text-primary));
+  }
+
+  .work-copy > p.meta {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: rgb(var(--text-muted));
+  }
+</style>

@@ -1,5 +1,6 @@
 import { getCollection } from "astro:content";
 import { absolute, categoryPath, postPath } from "../lib/paths";
+import { copy, network, projects, workPath } from "../data/work";
 
 export const prerender = true;
 
@@ -38,6 +39,7 @@ Harry Hayman started in hospitality at 17 as a dishwasher in Washington, DC, fou
 
 ${link("Home", `${SITE}/`, "Overview of Harry Hayman's work across Philadelphia hospitality, jazz and community initiatives")}
 ${link("About Harry Hayman", `${SITE}/about/`, "Biography: early career, professional journey through the 1990s and 2000s, current ventures, speaking engagements, board roles and personal values")}
+${link("Work", `${SITE}/work/`, copy.hub.meta_description)}
 ${link("Ventures and Initiatives", `${SITE}/ventures/`, "Directory of the eight organisations Harry Hayman founded or leads, each with its website and social profiles")}
 ${link("Blog", `${SITE}/blog/`, `All ${posts.length} posts, plus an index of the Philadelphia places covered on the blog`)}
 ${link("Contact", `${SITE}/contact/`, "Direct email, phone and social profiles for consulting, speaking and collaboration enquiries")}
@@ -51,6 +53,32 @@ ${link("Veggie Graffiti", "https://veggiegraffiti.com", "Urban farming initiativ
 ${link("Harry Hayman Creative", "https://harryhaymancreative.com/", "Creative agency for branding, marketing and digital work with hospitality and lifestyle businesses")}
 ${link("I Am Hungry In Philadelphia", "https://iamhungryinphilly.com/", "Documentary film exploring hunger in Philadelphia, produced by Harry Hayman")}
 ${link("Another Three Hearts Experience", "https://another3heartsexperience.com/", "Film and hospitality experiences combining culinary excellence with cultural enrichment")}
+
+## Work
+
+${projects
+  .filter((project) => project.page)
+  .map((project) =>
+    link(
+      `${project.title} (${project.kind.toLowerCase()})`,
+      absolute(workPath(project.slug)),
+      `${copy.projects[project.slug]?.card ?? ""} Status: ${project.status.toLowerCase()}.`,
+    ),
+  )
+  .join("\n")}
+
+## Organizations and platforms
+
+${network
+  .filter((entity) => entity.site)
+  .map((entity) =>
+    link(
+      entity.name,
+      entity.site!.href,
+      `${copy.entities[entity.slug]?.connection ?? ""} ${copy.entities[entity.slug]?.about ?? ""}`,
+    ),
+  )
+  .join("\n")}
 
 ## Blog topics
 
