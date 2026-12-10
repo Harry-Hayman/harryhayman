@@ -1,0 +1,142 @@
+---
+import { Image } from "astro:assets";
+import { copy, workPath, type WorkProject } from "@data/work";
+
+interface Props {
+  project: WorkProject;
+  /** "lead" = the wide card that opens the list, "card" = the grid card. */
+  variant?: "lead" | "card";
+  index: number;
+}
+
+const { project, variant = "card", index } = Astro.props;
+const text = copy.projects[project.slug]?.card ?? "";
+const href = project.page ? workPath(project.slug) : undefined;
+const num = String(index + 1).padStart(2, "0");
+const cover = project.cover;
+const contain = cover?.fit === "contain";
+const lead = variant === "lead";
+---
+
+<article
+  class:list={[
+    "card group relative flex h-full overflow-hidden",
+    href && "card-link",
+    lead ? "flex-col lg:flex-row" : "flex-col",
+  ]}
+>
+  <div
+    class:list={[
+      "relative overflow-hidden",
+      lead ? "aspect-[16/10] lg:aspect-auto lg:min-h-[24rem] lg:w-[58%]" : "aspect-[16/10]",
+      contain && "bg-[rgb(var(--surface-sunken))]",
+    ]}
+  >
+    {
+      cover ? (
+        <Image
+          src={cover.src}
+          alt={cover.alt}
+          style={cover.position ? `object-position: ${cover.position}` : undefined}
+          class:list={[
+            "h-full w-full",
+            contain
+              ? "object-contain p-5"
+              : "object-cover transition-transform duration-700 group-hover:scale-[1.03]",
+          ]}
+          widths={lead ? [640, 960, 1280] : [480, 720]}
+          sizes={lead ? "(max-width: 1024px) 100vw, 660px" : "(max-width: 768px) 100vw, 380px"}
+          format="webp"
+          quality={66}
+          loading={lead ? "eager" : "lazy"}
+          decoding="async"
+        />
+      ) : (
+        <div class="work-tile" aria-hidden="true">
+          <span>{project.title}</span>
+        </div>
+      )
+    }
+    <span
+      class="absolute left-4 top-4 inline-flex items-center rounded-full bg-[rgb(var(--ink-panel))] px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-white"
+    >
+      {project.kind}
+    </span>
+  </div>
+
+  <div class:list={["flex flex-1 flex-col p-6", lead && "sm:p-8 lg:justify-center"]}>
+    <p class="index-num">{num}</p>
+    <h3
+      class:list={[
+        lead ? "heading-2 mt-2" : "heading-3 mt-2",
+        "text-[rgb(var(--text-primary))]",
+      ]}
+    >
+      {
+        href ? (
+          <a
+            href={href}
+            class="transition-colors after:absolute after:inset-0 after:content-[''] group-hover:text-[rgb(var(--accent))]"
+          >
+            {project.title}
+          </a>
+        ) : (
+          project.title
+        )
+      }
+    </h3>
+    <p
+      class:list={[
+        "mt-3 leading-relaxed text-[rgb(var(--text-secondary))]",
+        lead ? "text-base sm:text-[1.0625rem]" : "flex-1 text-[0.9375rem]",
+      ]}
+    >
+      {text}
+    </p>
+    <div
+      class="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[rgb(var(--nav-border))] pt-4"
+    >
+      <p class="meta">
+        {project.years}<span aria-hidden="true"> &middot; </span>{project.status}
+      </p>
+      {
+        href && (
+          <span class="link-more" aria-hidden="true">
+            View project
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </span>
+        )
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  /* A project with no picture yet gets its title set as the picture. */
+  .work-tile {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    align-items: flex-end;
+    padding: 1.5rem;
+    background-color: rgb(var(--ink-panel));
+    background-image: radial-gradient(
+        40rem 20rem at 10% -10%,
+        rgba(var(--brand-500), 0.4),
+        transparent 60%
+      ),
+      radial-gradient(30rem 18rem at 100% 110%, rgba(var(--brand-400), 0.3), transparent 60%);
+  }
+
+  .work-tile span {
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-weight: 700;
+    font-style: italic;
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: rgb(var(--ink-panel-text));
+  }
+</style>

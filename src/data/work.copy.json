@@ -1,0 +1,194 @@
+{
+  "hub": {
+    "title": "The Work of Harry Hayman",
+    "lede": "This page gathers the projects and organizations of Harry Hayman. He started at the dish pit and spent forty years in Philadelphia restaurants and music rooms. His work now spans food systems, public policy, jazz, film and the creative economy.",
+    "meta_description": "Harry Hayman's Work page gathers his films, books, talks and proposals, the organizations he works with, and a timeline of his work.",
+    "projects_intro": "The projects include venture concepts, films, animation, books, talks and proposals. Each page describes the project and Harry Hayman's role.",
+    "network_intro": "The organizations, brands and platforms in this directory are ones Harry Hayman founded, leads or works with. Each entry explains the connection and links to the organization's site when it is live.",
+    "timeline_intro": "Public records from 2017 to 2026 trace when projects started, when their sites first went online and when those sites last changed."
+  },
+  "projects": {
+    "elaines-garden": {
+      "card": "Elaine's Garden is Harry Hayman's proposal for a year-round botanical garden on Philadelphia's Delaware River waterfront.",
+      "meta_description": "Elaine's Garden is a proposal by Harry Hayman for a year-round botanical garden and indoor growing space on Philadelphia's Delaware River waterfront.",
+      "lede": "Elaine's Garden is a proposed year-round botanical garden on Philadelphia's Delaware River waterfront. Harry Hayman's concept puts indoor growing and public space under a glass dome.",
+      "blocks": {
+        "concept": [
+          "Inside the dome, tropical, desert and alpine rooms would sit alongside rooms for growing food and plants through the year. The idea is to grow fresh food year-round and give Philadelphia a public place by the river, with space for education, a cafe and room for concerts and other events.",
+          "Work began in November 2025, and a pitch deck followed in December. By November 2026 the project had a full presentation, a website and a 3D model. Amy Mellinger of Phoenix Strategic Consulting wrote the business plan."
+        ],
+        "pier": [
+          "A December 2026 concept study places the garden at Cherry Street Pier. The pier layout includes a Green Soul restaurant and bar, a free public promenade and an event space.",
+          "The Sky Garden would be elevated and require a ticket. The study includes 14 renderings and floor plans that show how the spaces could fit on the pier."
+        ],
+        "model_and_film": [
+          "The 72-second walkthrough film shows the proposed pier layout. Invited stakeholders can also explore the 3D model on the project site. Both views are illustrative."
+        ]
+      }
+    },
+    "i-am-hungry-in-philadelphia": {
+      "card": "I Am Hungry in Philadelphia is a documentary about food insecurity in the city. Harry Hayman is the producer.",
+      "meta_description": "I Am Hungry in Philadelphia is a documentary about hunger in the city, produced by Harry Hayman and directed by Kaloni Davis.",
+      "lede": "I Am Hungry in Philadelphia is a documentary about food insecurity in the city. Harry Hayman is the producer, Kaloni Davis is the director, and the story is by David J. Greenberg. The film is in production.",
+      "blocks": {
+        "film": [
+          "The film opens with familiar views of Philadelphia before turning to hunger in the city. Interviews with officials, health professionals, professors and advocates sit alongside accounts from people who know what it is like to wonder where the next meal will come from.",
+          "According to Feeding America's Map the Meal Gap, about 340,000 Philadelphians experience food insecurity. Nearly 1 in 3 children in the city experiences it.",
+          "Another 3 Hearts Experience, the Philadelphia production company behind the documentary, puts its film proceeds toward local and national charities."
+        ],
+        "animations": [
+          "The animated segments Upcycling, How SNAP Works and The History of the Wealth Gap explain topics that come up in the documentary. They are being held for the film's release."
+        ]
+      }
+    },
+    "shamba-sawa": {
+      "card": "Shamba Sawa is a community farm initiative. Harry Hayman outlined a mobile version that could grow food in a unit carried by a pickup or trailer.",
+      "meta_description": "Shamba Sawa is a community farm initiative with a mobile food-growing concept by Harry Hayman that would fit in a pickup or on a trailer.",
+      "lede": "Shamba Sawa is a food access initiative based on a farm the community builds, owns and runs. Harry Hayman outlined a mobile version of the idea in July 2026.",
+      "blocks": {
+        "initiative": [
+          "The initiative's site, online since June 2026, describes a community farm in Rongai, Kenya. The farm would provide fresh produce to local families, train young people and teach sustainable farming."
+        ],
+        "mobile_unit": [
+          "The mobile concept is a self-contained hydroponic food factory small enough for a pickup or trailer. It would run on solar power, collect water from the air and use sensors to monitor the unit.",
+          "The unit is intended for neighborhoods facing food insecurity, as well as schools, hospitals and disaster relief sites. The exterior and interior views show the layout, and a cutaway shows how the parts fit together."
+        ]
+      }
+    },
+    "planting-the-future": {
+      "card": "Planting the Future is a talk by Harry Hayman about growing food inside schools and making it part of the curriculum.",
+      "meta_description": "Planting the Future is Harry Hayman's presentation on indoor food growing in schools, given at a Philadelphia Community Schools conference.",
+      "lede": "Planting the Future is a 20-slide presentation by Harry Hayman on growing food indoors at schools. He makes the case for involving students in the work.",
+      "blocks": {
+        "talk": [
+          "Harry Hayman spoke at the City of Philadelphia's Community Schools Becoming Experts Conference in August 2025. Eli Prosper and the Community Schools team invited him to speak at the event, held at the TGR Learning Lab.",
+          "The talk draws on Fox Chase Farm and Harry's policy work. Much of the food schools serve comes from outside the community. He argues that growing food at schools can improve nutrition, create jobs and strengthen the local food economy.",
+          "Schools can bring food growing into the curriculum so students learn how food systems work by taking part in them. Harry wrote about the conference in Speaking on the Future of School Food."
+        ]
+      }
+    },
+    "westtown-cea-pilot": {
+      "card": "The Westtown Hybrid CEA Farming Pilot is Harry Hayman's proposal to put a greenhouse and field crops on the same farm in Westtown, Pennsylvania.",
+      "meta_description": "The Westtown Hybrid CEA Farming Pilot is a proposal by Harry Hayman to combine greenhouse growing and field farming in Chester County.",
+      "lede": "A nine-page proposal by Harry Hayman, the Westtown Hybrid CEA Farming Pilot pairs a controlled-environment greenhouse with field farming on one site in Chester County, Pennsylvania.",
+      "blocks": {
+        "proposal": [
+          "The August 2025 proposal calls for a half-acre greenhouse beside regenerative beds. The greenhouse would use natural light and targeted LED lighting to grow leafy greens, microgreens and herbs year-round. The beds would hold seasonal field crops.",
+          "The proposal cites water savings of 90 to 98 percent for greenhouse crops compared with field farming. It calls for selling to retail and institutional buyers, working with food banks and using the farm for training and education.",
+          "The pilot would test a way to grow food year-round, create local green jobs and measure local economic growth. The proposal sets it out as a model other Pennsylvania communities could repeat."
+        ]
+      }
+    },
+    "a-brave-new-philadelphia": {
+      "card": "A Brave New Philadelphia is a short film in which Harry Hayman walks the city and imagines what its local food system could become.",
+      "meta_description": "A Brave New Philadelphia is a short film written and presented by Harry Hayman about what the city's local food system could become.",
+      "lede": "A Brave New Philadelphia is a short film about the city's food future. Harry Hayman wrote it and presents it on camera as he walks through Philadelphia.",
+      "blocks": {
+        "film": [
+          "The film moves between streets as they are and imagined scenes of what they could become. Along the way, it looks at how food supports jobs and health, and how far it travels.",
+          "It is a Futurist Amantes film, with camera work by Fox Murray. The film was completed in August 2026, and a 64-second cut is available online."
+        ]
+      }
+    },
+    "the-jungle-animated": {
+      "card": "The Jungle Animated is an animated series concept by Harry Hayman about a young man's rise and fall in the restaurant business.",
+      "meta_description": "The Jungle Animated is Harry Hayman's animated series concept about a young man coming of age in the restaurant business.",
+      "lede": "The Jungle Animated is an animated series concept from Harry Hayman. It follows a young American who comes of age in the restaurant business, starting at the dish pit.",
+      "blocks": {
+        "series": [
+          "The narrator moves from washing dishes to washing pots, then to the steam room at 17. He owns his first club at 28. The stories follow his rise and fall in the business.",
+          "The series is in development and open to production partners. The project site has been online since December 2023 and invites producers to get in touch."
+        ]
+      }
+    },
+    "run-joe-run": {
+      "card": "Run Joe Run is a picture book by Harry Hayman about a neighborhood barber who looks after the people around him.",
+      "meta_description": "Run Joe Run is a picture book by Harry Hayman about Joe, a neighborhood barber and everyday superhero.",
+      "lede": "Run Joe Run is a picture book by Harry Hayman about an everyday superhero. Joe is a barber who looks after his neighbors.",
+      "blocks": {
+        "book": [
+          "Joe grew out of an imaginary friend Harry Hayman had as a child. Harry finished the 33-page book in January 2026. It is not yet published."
+        ]
+      }
+    },
+    "every-great-baseball-player": {
+      "card": "Every Great Baseball Player Was Once a Beginner is a read-aloud picture book by Harry Hayman that follows a team of nine kids.",
+      "meta_description": "Every Great Baseball Player Was Once a Beginner is a read-aloud picture book by Harry Hayman about starting out in baseball.",
+      "lede": "Every Great Baseball Player Was Once a Beginner is a read-aloud picture book by Harry Hayman. It follows a team of nine kids and is not yet published.",
+      "blocks": {
+        "book": [
+          "The book speaks to a nervous beginner holding a glove two sizes too big. It tells the child that every great baseball player had to start somewhere."
+        ]
+      }
+    },
+    "velvet-riot": {
+      "card": "The Velvet Riot Wig Co. is a wig brand in Harry Hayman's network. Its 2026 identity includes a monogram, a brush-lettered wordmark and brand images."
+    }
+  },
+  "entities": {
+    "feed-philly-coalition": {
+      "about": "Feed Philly Coalition works with local restaurants and organizations to feed Philadelphians experiencing food insecurity.",
+      "connection": "Harry Hayman founded Feed Philly Coalition."
+    },
+    "philadelphia-jazz-experience": {
+      "about": "The Philadelphia Jazz Experience is a nonprofit that uses jazz for education and economic development. It teaches young people about the music and its place in the city's history.",
+      "connection": "Harry Hayman founded The Philadelphia Jazz Experience."
+    },
+    "gemini-strategic-consultants": {
+      "about": "Gemini Strategic Consultants is a Philadelphia strategy and implementation firm. Its work covers partnerships, business development, hospitality, food systems and community development.",
+      "connection": "Harry Hayman founded Gemini Strategic Consultants."
+    },
+    "i-am-hungry-in-philadelphia": {
+      "about": "I Am Hungry in Philadelphia is a documentary about hunger in the city, directed by Kaloni Davis.",
+      "connection": "Harry Hayman is the producer of I Am Hungry in Philadelphia."
+    },
+    "another-3-hearts-experience": {
+      "about": "Another 3 Hearts Experience is a Philadelphia production company that tells real-life stories on film. Its film proceeds fund local and national charities.",
+      "connection": "Harry Hayman created Another 3 Hearts Experience."
+    },
+    "concrete-greens": {
+      "about": "Concrete Greens is an urban farming venture that grows microgreens and other produce indoors year-round. It sends surplus to communities experiencing food insecurity.",
+      "connection": "Harry Hayman leads Concrete Greens."
+    },
+    "harry-hayman-creative": {
+      "about": "Harry Hayman Creative is a studio that provides branding, marketing and digital work for hospitality and lifestyle businesses.",
+      "connection": "Harry Hayman Creative is Harry Hayman's creative studio."
+    },
+    "harry-hayman-travels": {
+      "about": "Harry Hayman Travels collects stories from thirteen stops. The journal covers what he eats, hears and sees on the road and how it feeds his work at home.",
+      "connection": "Harry Hayman Travels is Harry Hayman's travel journal."
+    },
+    "harry-hayman-philadelphia": {
+      "about": "Harry Hayman Philadelphia is a site about his work in the city, including hospitality, food systems, jazz and film. It lists the organizations he founded, leads or serves.",
+      "connection": "Harry Hayman Philadelphia is Harry Hayman's profile of his work in the city."
+    },
+    "south": {
+      "about": "SOUTH Restaurant and Jazz Club is a Southern restaurant and jazz club in Philadelphia. It is part of Bynum Hospitality Group.",
+      "connection": "Harry Hayman is Director of Operations at Bynum Hospitality Group, which includes SOUTH Restaurant and Jazz Club."
+    },
+    "philadelphia-food-economy": {
+      "about": "Philadelphia Food Economy is a public platform that connects growers, businesses and institutions to keep more food spending in the city.",
+      "connection": "Harry Hayman leads Philadelphia Food Economy."
+    },
+    "shamba-sawa-food-access-initiative": {
+      "about": "Shamba Sawa Food Access Initiative centers on a farm that the community builds, owns and runs. Its site describes a farm in Rongai, Kenya, that would provide fresh produce and train young people.",
+      "connection": "Shamba Sawa Food Access Initiative is part of Harry Hayman's network."
+    },
+    "green-soul-gardens": {
+      "about": "Green Soul Gardens designs, installs and maintains living plant walls and vertical gardens.",
+      "connection": "Green Soul Gardens is Harry Hayman's living-wall venture."
+    },
+    "no-ads-only-art": {
+      "about": "No Ads! Only Art! is a street-art exhibition presented with InLiquid at Philadelphia's Crane Arts Building. The seven-week exhibition in 2027 is a prototype for a permanent street-art experience in the city.",
+      "connection": "Harry Hayman is the curator of No Ads! Only Art!"
+    },
+    "the-jungle-animated": {
+      "about": "The Jungle Animated is an animated series concept built from stories of life in the restaurant business.",
+      "connection": "Harry Hayman created The Jungle Animated."
+    },
+    "harmony-touch-home-care": {
+      "about": "Harmony Touch Home Care is a Philadelphia company founded by registered nurse Briah Robinson. It provides personal care, companion care and memory care at home.",
+      "connection": "Harmony Touch Home Care is part of Harry Hayman's network."
+    }
+  }
+}

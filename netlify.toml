@@ -27,9 +27,15 @@
   to = "/about/"
   status = 301
 
+# /projects now has a real answer: the Work section lists every project.
 [[redirects]]
   from = "/projects"
-  to = "/ventures/"
+  to = "/work/"
+  status = 301
+
+[[redirects]]
+  from = "/portfolio"
+  to = "/work/"
   status = 301
 
 # HH-20261115-001: the companion blog was reframed 15 minutes after it went up (Anuj, 2026-11-15), so
