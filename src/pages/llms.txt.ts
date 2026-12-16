@@ -1,6 +1,17 @@
 import { getCollection } from "astro:content";
 import { absolute, categoryPath, postPath } from "../lib/paths";
-import { copy, network, projects, workPath } from "../data/work";
+import {
+  A3H_PAGE,
+  completed,
+  copy,
+  documents,
+  earlier,
+  inProgress,
+  network,
+  projectHref,
+  slate,
+  type WorkProject,
+} from "../data/work";
 
 export const prerender = true;
 
@@ -13,6 +24,15 @@ function link(name: string, url: string, description: string) {
   const short =
     clean.length > 200 ? `${clean.slice(0, 199).replace(/\s+\S*$/, "")}…` : clean;
   return `- [${name}](${url}): ${short}`;
+}
+
+/** One line for a piece of work: where it is on the site, what it is, where it stands. */
+function workLine(project: WorkProject) {
+  return link(
+    `${project.title} (${project.kind.toLowerCase()})`,
+    absolute(projectHref(project)),
+    `${copy.projects[project.slug]?.card ?? ""} Status: ${project.status.toLowerCase()}.`,
+  );
 }
 
 export async function GET() {
@@ -56,14 +76,29 @@ ${link("Another Three Hearts Experience", "https://another3heartsexperience.com/
 
 ## Work
 
-${projects
-  .filter((project) => project.page)
-  .map((project) =>
-    link(
-      `${project.title} (${project.kind.toLowerCase()})`,
-      absolute(workPath(project.slug)),
-      `${copy.projects[project.slug]?.card ?? ""} Status: ${project.status.toLowerCase()}.`,
-    ),
+${link("Another 3 Hearts Experience", absolute(A3H_PAGE), copy.studio.meta_description)}
+
+### In progress
+
+${inProgress.map(workLine).join("\n")}
+
+### Completed
+
+${completed.map(workLine).join("\n")}
+
+### Talks and proposals
+
+${documents.map(workLine).join("\n")}
+
+### Earlier projects, no longer active
+
+${earlier.map(workLine).join("\n")}
+
+### Film slate of Another 3 Hearts Experience (announced, not yet produced)
+
+${slate
+  .map((title) =>
+    link(`${title.title} (${title.form.toLowerCase()})`, absolute(`${A3H_PAGE}#${title.slug}`), title.tagline),
   )
   .join("\n")}
 

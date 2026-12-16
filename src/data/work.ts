@@ -1,15 +1,19 @@
 /*
- * The Work section: every project, the organizations around Harry, and the
- * dated record behind both. One file so a new project is one new entry.
+ * The Work section: what Harry Hayman has made and is making, the
+ * organizations around him and how they connect. One file, so a new project
+ * is one new entry.
  *
  * Words live in work.copy.json (keyed by slug). Everything here is a fact:
- * a date, a role, a link, an image. Dates come from public records: domain
- * registries, the Internet Archive and each site's own page dates.
+ * a role, a state, a link, an image and the dates of the work itself. When a
+ * website was registered or first archived is research for ordering only and
+ * never appears on the page: a visitor wants the work, not its web history.
  *
  * To add a project: add its images under src/assets/work/<slug>/, add an
- * entry to `projects`, and add its words to work.copy.json. To add an
- * organization: add an entry to `network` and its two lines of copy.
- * Only link a site that is live and says what it is.
+ * entry to `projects` with its state, and add its words to work.copy.json.
+ * Its state decides the section it sits in on /work/. To add an organization:
+ * add an entry to `network`, place it in an area of the `map`, and add its
+ * two lines of copy. A title the production company has announced but not
+ * made goes in `slate`. Only link a site that is live and says what it is.
  */
 import type { ImageMetadata } from "astro";
 import copyJson from "./work.copy.json";
@@ -34,8 +38,23 @@ import iahLogo from "../assets/data/business_logo/i_am_hungry.jpg";
 import rjrCover from "../assets/work/run-joe-run/cover.jpg";
 import baseballCover from "../assets/work/every-great-baseball-player/cover.jpg";
 import velvetMonogram from "../assets/work/velvet-riot/monogram.jpg";
+import vgLogo from "../assets/work/veggie-graffiti/logo.jpg";
+import a3hLogo from "../assets/work/another-3-hearts/logo.jpg";
+import posterShadowMan from "../assets/work/another-3-hearts/shadow-man.jpg";
+import posterTripleA from "../assets/work/another-3-hearts/triple-a.jpg";
+import posterBraveNewWorld from "../assets/work/another-3-hearts/a-brave-new-world.jpg";
+import posterMarginalized from "../assets/work/another-3-hearts/marginalized.jpg";
+import poster36Hours from "../assets/work/another-3-hearts/36-hours.jpg";
+import posterBoysWeekend from "../assets/work/another-3-hearts/boys-weekend.jpg";
+import posterBettyCarter from "../assets/work/another-3-hearts/betty-carter-live.jpg";
+import posterCadillacClub from "../assets/work/another-3-hearts/the-cadillac-club.jpg";
+import posterGasoline from "../assets/work/another-3-hearts/gasoline.jpg";
+import posterElements from "../assets/work/another-3-hearts/the-elements-of-edgy-enlightenment.jpg";
 
-export const PERSON_ID = "https://harryhayman.com/#person";
+export const SITE = "https://harryhayman.com";
+export const PERSON_ID = `${SITE}/#person`;
+/* Gemini Strategic Consultants is already a node in the site-wide graph. */
+export const GEMINI_ID = `${SITE}/#gemini`;
 
 export interface WorkImage {
   src: ImageMetadata;
@@ -55,10 +74,10 @@ export interface WorkLink {
 }
 
 export interface WorkEvent {
-  /** YYYY, YYYY-MM or YYYY-MM-DD. */
+  /** YYYY, YYYY-MM or YYYY-MM-DD: when something happened to the work itself. */
   date: string;
   label: string;
-  /** Where the date comes from, when it is a public record. */
+  /** A published source for the date, such as a newspaper. */
   source?: string;
   href?: string;
 }
@@ -72,19 +91,33 @@ export interface WorkSection {
   links?: WorkLink[];
 }
 
-export type WorkGroup = "Ventures and concepts" | "Film and animation" | "Books" | "Talks and proposals" | "Brand work";
+/**
+ * Where a piece of work stands. It decides the section a project sits in on
+ * /work/ and the colour of its dot on the map.
+ */
+export type WorkState = "in-progress" | "completed" | "ended" | "slate";
+
+export const STATE_LABEL: Record<WorkState, string> = {
+  "in-progress": "In progress",
+  completed: "Completed",
+  ended: "No longer active",
+  slate: "Announced, not yet produced",
+};
 
 export interface WorkProject {
   slug: string;
   title: string;
   subtitle?: string;
   kind: string;
-  group: WorkGroup;
-  /** Shown as written: "2025 to 2026". */
-  years: string;
-  /** ISO date the work began, for structured data. */
-  started: string;
+  state: WorkState;
+  /** Talks, proposals and presentations sit on their own shelf, whatever their state. */
+  shelf?: "documents";
+  /** The status as a visitor reads it: "In production", "Completed August 2026". */
   status: string;
+  /** Shown as written: "2025 to 2026". Left out when the work has no public dates. */
+  years?: string;
+  /** YYYY or YYYY-MM the work began, for structured data. */
+  started?: string;
   role: string;
   schemaType: "CreativeWork" | "Book" | "Movie" | "TVSeries" | "PresentationDigitalDocument" | "Project" | "Report";
   /** The verb that ties Harry to the work in structured data. */
@@ -98,17 +131,22 @@ export interface WorkProject {
   events: WorkEvent[];
   /** False for small entries that show as a card only. */
   page: boolean;
+  /** Where a card-only entry points instead, when it is shown somewhere else on the site. */
+  href?: string;
 }
 
+export const A3H_PAGE = "/work/another-3-hearts-experience/";
+
 export const projects: WorkProject[] = [
+  /* ---- In progress ---- */
   {
     slug: "elaines-garden",
     title: "Elaine's Garden",
     kind: "Venture concept",
-    group: "Ventures and concepts",
+    state: "in-progress",
+    status: "In development",
     years: "2025 to 2026",
     started: "2025-11",
-    status: "Proposed, in development",
     role: "Concept by Harry Hayman",
     schemaType: "Project",
     schemaRole: "creator",
@@ -169,10 +207,10 @@ export const projects: WorkProject[] = [
     title: "I Am Hungry in Philadelphia",
     subtitle: "The Many Faces of Food Insecurity",
     kind: "Documentary film",
-    group: "Film and animation",
-    years: "2023 to today",
-    started: "2023-11",
+    state: "in-progress",
     status: "In production",
+    years: "2023 to today",
+    started: "2023",
     role: "Produced by Harry Hayman",
     schemaType: "Movie",
     schemaRole: "producer",
@@ -185,7 +223,7 @@ export const projects: WorkProject[] = [
       { role: "Producer", name: "Harry Hayman" },
       { role: "Director", name: "Kaloni Davis" },
       { role: "Story", name: "David J. Greenberg" },
-      { role: "Production company", name: "Another 3 Hearts Experience", href: "https://another3heartsexperience.com/" },
+      { role: "Production company", name: "Another 3 Hearts Experience", href: A3H_PAGE },
     ],
     links: [{ label: "iamhungryinphilly.com", href: "https://iamhungryinphilly.com/" }],
     relatedPosts: [
@@ -194,22 +232,87 @@ export const projects: WorkProject[] = [
     ],
     relatedNetwork: ["another-3-hearts-experience", "feed-philly-coalition"],
     events: [
-      { date: "2023-11-13", label: "I Am Hungry in Philadelphia: the film's web address is registered", source: "Domain registry" },
-      { date: "2024-05", label: "I Am Hungry in Philadelphia: the film's site is first archived online", source: "Internet Archive" },
       { date: "2025-10", label: "I Am Hungry in Philadelphia: work begins on three animated segments" },
       { date: "2026-01", label: "I Am Hungry in Philadelphia: the three animated segments are completed" },
     ],
     page: true,
   },
   {
+    slug: "every-great-baseball-player",
+    title: "Every Great Baseball Player Was Once a Beginner",
+    kind: "Picture book",
+    state: "in-progress",
+    status: "In progress, not yet published",
+    years: "2026",
+    started: "2026-01",
+    role: "Written by Harry Hayman",
+    schemaType: "Book",
+    schemaRole: "author",
+    cover: { src: baseballCover, alt: "Cover of the picture book Every Great Baseball Player Was Once a Beginner, by Harry Hayman", fit: "contain" },
+    sections: [{ block: "book", heading: "The book" }],
+    credits: [{ role: "Author", name: "Harry Hayman" }],
+    links: [],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [{ date: "2026-01", label: "Every Great Baseball Player Was Once a Beginner: Harry begins the picture book" }],
+    page: true,
+  },
+  {
+    slug: "the-ninth-floor",
+    title: "The Ninth Floor",
+    kind: "Screenplay",
+    state: "in-progress",
+    status: "In development",
+    years: "2026",
+    started: "2026",
+    role: "Written by Harry Hayman",
+    schemaType: "CreativeWork",
+    schemaRole: "author",
+    sections: [],
+    credits: [],
+    links: [],
+    relatedPosts: [
+      "the-ninth-floor-psychological-thriller",
+      "the-ninth-floor-overnight-concierge-thriller",
+      "off-the-wall-gallery-dirty-franks-the-ninth-floor",
+      "the-ninth-floor-making-a-movie-in-philadelphia",
+      "the-ninth-floor-orson-welles-the-trial",
+    ],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [{ date: "2026-12", label: "The Ninth Floor: the screenplay moves toward the screen, with locations being scouted in Philadelphia" }],
+    page: false,
+    href: `${A3H_PAGE}#the-ninth-floor`,
+  },
+  {
+    slug: "shadow-man",
+    title: "Shadow Man",
+    kind: "Short film",
+    state: "in-progress",
+    status: "In development",
+    years: "2026",
+    started: "2026-07",
+    role: "Another 3 Hearts Experience",
+    schemaType: "Movie",
+    schemaRole: "producer",
+    cover: { src: posterShadowMan, alt: "A man half lit in a dark room, the image Another 3 Hearts Experience shared for its short film Shadow Man", position: "50% 72%" },
+    sections: [],
+    credits: [],
+    links: [{ label: "On Instagram", href: "https://www.instagram.com/another3hearts/p/DaiNW3BCotL/" }],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [{ date: "2026-07", label: "Shadow Man: Another 3 Hearts Experience shares its short film in development" }],
+    page: false,
+    href: `${A3H_PAGE}#shadow-man`,
+  },
+  {
     slug: "shamba-sawa",
     title: "Shamba Sawa",
     subtitle: "Food Access Initiative and mobile food factory",
     kind: "Initiative and product concept",
-    group: "Ventures and concepts",
+    state: "in-progress",
+    status: "Mobile unit in concept",
     years: "2026",
-    started: "2026-06",
-    status: "Initiative site live, mobile unit in concept",
+    started: "2026",
     role: "Concept by Harry Hayman",
     schemaType: "Project",
     schemaRole: "creator",
@@ -229,22 +332,115 @@ export const projects: WorkProject[] = [
     links: [{ label: "shambasawafoodaccessinitiative.org", href: "https://shambasawafoodaccessinitiative.org/" }],
     relatedPosts: [],
     relatedNetwork: ["shamba-sawa-food-access-initiative", "concrete-greens", "feed-philly-coalition"],
+    events: [{ date: "2026-07", label: "Shamba Sawa: mobile hydroponic food factory concept drawn in six views" }],
+    page: true,
+  },
+  {
+    slug: "the-jungle-animated",
+    title: "The Jungle Animated",
+    kind: "Animated series concept",
+    state: "in-progress",
+    status: "In development, open to production partners",
+    role: "Created by Harry Hayman",
+    schemaType: "TVSeries",
+    schemaRole: "creator",
+    sections: [{ block: "series", heading: "The series" }],
+    credits: [{ role: "Creator", name: "Harry Hayman" }],
+    links: [{ label: "jungleanimated.com", href: "https://jungleanimated.com/" }],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [],
+    page: true,
+  },
+
+  /* ---- Completed ---- */
+  {
+    slug: "a-brave-new-philadelphia",
+    title: "A Brave New Philadelphia",
+    kind: "Short film",
+    state: "completed",
+    status: "Completed August 2026",
+    years: "2026",
+    started: "2026-05",
+    role: "Written and presented by Harry Hayman",
+    schemaType: "Movie",
+    schemaRole: "author",
+    cover: { src: bnpHero, alt: "Harry Hayman speaking to camera on a Philadelphia street in the film A Brave New Philadelphia" },
+    sections: [
+      {
+        block: "film",
+        heading: "The film",
+        links: [{ label: "Watch a 64 second cut", href: "https://appynox.com/video/talking-heads/futurist-amantes-ai/" }],
+      },
+    ],
+    credits: [
+      { role: "Writer and presenter", name: "Harry Hayman" },
+      { role: "Camera", name: "Fox Murray" },
+      { role: "A film by", name: "Futurist Amantes", href: "https://futuristamantes.com/" },
+      { role: "Production", name: "Another 3 Hearts Experience", href: A3H_PAGE },
+    ],
+    links: [{ label: "futuristamantes.com", href: "https://futuristamantes.com/" }],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience", "philadelphia-food-economy"],
     events: [
-      { date: "2026-06-08", label: "Shamba Sawa Food Access Initiative: web address registered", source: "Domain registry" },
-      { date: "2026-06-20", label: "Shamba Sawa Food Access Initiative: site goes online", source: "Site page dates" },
-      { date: "2026-07", label: "Shamba Sawa: mobile hydroponic food factory concept drawn in six views" },
+      { date: "2026-05", label: "A Brave New Philadelphia: production begins" },
+      { date: "2026-08", label: "A Brave New Philadelphia: film completed" },
     ],
     page: true,
   },
+  {
+    slug: "run-joe-run",
+    title: "Run Joe Run",
+    subtitle: "Meet the Everyday Superhero",
+    kind: "Picture book",
+    state: "completed",
+    status: "Completed, not yet published",
+    years: "2026",
+    started: "2025-12",
+    role: "Written by Harry Hayman",
+    schemaType: "Book",
+    schemaRole: "author",
+    cover: { src: rjrCover, alt: "Cover of the picture book Run Joe Run: Meet the Everyday Superhero, written by Harry Hayman", fit: "contain" },
+    sections: [{ block: "book", heading: "The book" }],
+    credits: [{ role: "Author", name: "Harry Hayman" }],
+    links: [],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [{ date: "2026-01", label: "Run Joe Run: picture book completed" }],
+    page: true,
+  },
+  {
+    slug: "velvet-riot",
+    title: "The Velvet Riot Wig Co.",
+    kind: "Brand identity",
+    state: "completed",
+    status: "Identity completed",
+    years: "2026",
+    started: "2026-03",
+    role: "Developed in Harry Hayman's network",
+    schemaType: "CreativeWork",
+    schemaRole: "creator",
+    cover: { src: velvetMonogram, alt: "Monogram and wordmark of The Velvet Riot Wig Co.", fit: "contain" },
+    sections: [],
+    credits: [],
+    links: [],
+    relatedPosts: [],
+    relatedNetwork: [],
+    events: [],
+    page: false,
+  },
+
+  /* ---- Documents: talks, proposals and presentations ---- */
   {
     slug: "planting-the-future",
     title: "Planting the Future",
     subtitle: "How Schools Can Lead the Local Food Revolution",
     kind: "Talk and presentation",
-    group: "Talks and proposals",
+    state: "completed",
+    shelf: "documents",
+    status: "Presented August 2025",
     years: "2025",
     started: "2025-08",
-    status: "Presented August 2025",
     role: "Written and presented by Harry Hayman",
     schemaType: "PresentationDigitalDocument",
     schemaRole: "author",
@@ -271,10 +467,11 @@ export const projects: WorkProject[] = [
     title: "Westtown Hybrid CEA Farming Pilot",
     subtitle: "Pennsylvania's First Hybrid CEA + Traditional Farming Pilot",
     kind: "Proposal",
-    group: "Talks and proposals",
+    state: "completed",
+    shelf: "documents",
+    status: "Proposed August 2025",
     years: "2025",
     started: "2025-08",
-    status: "Proposed August 2025",
     role: "Proposal by Harry Hayman",
     schemaType: "Report",
     schemaRole: "author",
@@ -287,345 +484,485 @@ export const projects: WorkProject[] = [
     events: [{ date: "2025-08", label: "Westtown, Chester County: hybrid CEA and traditional farming pilot proposed" }],
     page: true,
   },
+
+  /* ---- Earlier projects, no longer active ---- */
   {
-    slug: "a-brave-new-philadelphia",
-    title: "A Brave New Philadelphia",
-    kind: "Short film",
-    group: "Film and animation",
-    years: "2026",
-    started: "2026-05",
-    status: "Completed August 2026",
-    role: "Written and presented by Harry Hayman",
-    schemaType: "Movie",
-    schemaRole: "author",
-    cover: { src: bnpHero, alt: "Harry Hayman speaking to camera on a Philadelphia street in the film A Brave New Philadelphia" },
-    sections: [
-      {
-        block: "film",
-        heading: "The film",
-        links: [{ label: "Watch a 64 second cut", href: "https://appynox.com/video/talking-heads/futurist-amantes-ai/" }],
-      },
-    ],
-    credits: [
-      { role: "Writer and presenter", name: "Harry Hayman" },
-      { role: "Camera", name: "Fox Murray" },
-      { role: "A film by", name: "Futurist Amantes", href: "https://futuristamantes.com/" },
-      { role: "Production", name: "Another 3 Hearts Experience", href: "https://another3heartsexperience.com/" },
-    ],
-    links: [{ label: "futuristamantes.com", href: "https://futuristamantes.com/" }],
-    relatedPosts: [],
-    relatedNetwork: ["another-3-hearts-experience", "philadelphia-food-economy"],
-    events: [
-      { date: "2026-05", label: "A Brave New Philadelphia: production begins" },
-      { date: "2026-08", label: "A Brave New Philadelphia: film completed" },
-    ],
-    page: true,
-  },
-  {
-    slug: "the-jungle-animated",
-    title: "The Jungle Animated",
-    kind: "Animated series concept",
-    group: "Film and animation",
-    years: "2022 to today",
-    started: "2022-12",
-    status: "In development",
-    role: "Created by Harry Hayman",
-    schemaType: "TVSeries",
+    slug: "veggie-graffiti",
+    title: "Veggie Graffiti",
+    kind: "Indoor farm",
+    state: "ended",
+    status: "No longer active",
+    years: "2023 to 2025",
+    started: "2023",
+    role: "One of Harry Hayman's ventures",
+    schemaType: "Project",
     schemaRole: "creator",
-    sections: [{ block: "series", heading: "The series" }],
-    credits: [{ role: "Creator", name: "Harry Hayman" }],
-    links: [{ label: "jungleanimated.com", href: "https://jungleanimated.com/" }],
-    relatedPosts: [],
-    relatedNetwork: ["the-jungle-animated", "another-3-hearts-experience"],
-    events: [
-      { date: "2022-12-19", label: "The Jungle Animated: web address registered", source: "Domain registry" },
-      { date: "2023-12-14", label: "The Jungle Animated: site first archived online", source: "Internet Archive" },
-      { date: "2024-03-25", label: "The Jungle Animated: site takes its current form", source: "Site page dates" },
-    ],
-    page: true,
-  },
-  {
-    slug: "run-joe-run",
-    title: "Run Joe Run",
-    subtitle: "Meet the Everyday Superhero",
-    kind: "Picture book",
-    group: "Books",
-    years: "2026",
-    started: "2025-12",
-    status: "Completed, not yet published",
-    role: "Written by Harry Hayman",
-    schemaType: "Book",
-    schemaRole: "author",
-    cover: { src: rjrCover, alt: "Cover of the picture book Run Joe Run: Meet the Everyday Superhero, written by Harry Hayman", fit: "contain" },
-    sections: [{ block: "book", heading: "The book" }],
-    credits: [{ role: "Author", name: "Harry Hayman" }],
-    links: [],
-    relatedPosts: [],
-    relatedNetwork: ["another-3-hearts-experience"],
-    events: [{ date: "2026-01", label: "Run Joe Run: picture book completed" }],
-    page: true,
-  },
-  {
-    slug: "every-great-baseball-player",
-    title: "Every Great Baseball Player Was Once a Beginner",
-    kind: "Picture book",
-    group: "Books",
-    years: "2026",
-    started: "2026-01",
-    status: "Completed, not yet published",
-    role: "Written by Harry Hayman",
-    schemaType: "Book",
-    schemaRole: "author",
-    cover: { src: baseballCover, alt: "Cover of the picture book Every Great Baseball Player Was Once a Beginner, by Harry Hayman", fit: "contain" },
-    sections: [{ block: "book", heading: "The book" }],
-    credits: [{ role: "Author", name: "Harry Hayman" }],
-    links: [],
-    relatedPosts: [],
-    relatedNetwork: ["another-3-hearts-experience"],
-    events: [{ date: "2026-08", label: "Every Great Baseball Player Was Once a Beginner: picture book completed" }],
-    page: true,
-  },
-  {
-    slug: "velvet-riot",
-    title: "The Velvet Riot Wig Co.",
-    kind: "Brand identity",
-    group: "Brand work",
-    years: "2026",
-    started: "2026-03",
-    status: "Identity completed",
-    role: "Developed in Harry Hayman's network",
-    schemaType: "CreativeWork",
-    schemaRole: "creator",
-    cover: { src: velvetMonogram, alt: "Monogram and wordmark of The Velvet Riot Wig Co.", fit: "contain" },
-    sections: [],
+    cover: { src: vgLogo, alt: "Veggie Graffiti wordmark", fit: "contain" },
+    sections: [{ block: "farm", heading: "The farm" }],
     credits: [],
     links: [],
     relatedPosts: [],
-    relatedNetwork: [],
-    events: [],
-    page: false,
+    relatedNetwork: ["concrete-greens"],
+    events: [{ date: "2023", label: "Veggie Graffiti: Harry's hydroponic microgreens farm in Philadelphia begins" }],
+    page: true,
   },
 ];
 
 /* ------------------------------------------------------------------ */
 
-export type NetworkGroup = "Organizations and brands" | "Platforms and initiatives" | "Also in the network";
+/**
+ * The film slate of Another 3 Hearts Experience: titles the company has
+ * announced, each with the poster it published, none produced yet.
+ */
+export interface SlateTitle {
+  slug: string;
+  title: string;
+  /** What it is: Film, Documentary, Rock opera, Memoir, Series. */
+  form: string;
+  /** The line on the company's own poster. */
+  tagline: string;
+  /** Left out when the published poster cannot be shown (stock photo marks). */
+  poster?: WorkImage;
+  /** Documentaries sit with the documentaries; everything else on the slate. */
+  branch: "documentaries" | "slate";
+  /** Where the company published the title and its poster. */
+  source: WorkLink;
+}
+
+const A3H_INSTAGRAM_2021 = "https://www.instagram.com/harryhayman3heartsexperience/p";
+const A3H_SITE = "https://another3heartsexperience.com/";
+
+export const slate: SlateTitle[] = [
+  {
+    slug: "betty-carter-live",
+    title: "Betty Carter Live",
+    form: "Documentary",
+    tagline: "Previously unreleased documentary of the making of The Audience with Betty Carter",
+    poster: { src: posterBettyCarter, alt: "Poster for Betty Carter Live, a documentary from Another 3 Hearts Experience" },
+    branch: "documentaries",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWKXBuD1lQ/` },
+  },
+  {
+    slug: "the-cadillac-club",
+    title: "The Cadillac Club",
+    form: "Documentary",
+    tagline: "Rhythms of resilience",
+    poster: { src: posterCadillacClub, alt: "Poster for The Cadillac Club, a documentary from Another 3 Hearts Experience" },
+    branch: "documentaries",
+    source: { label: "On the company's site", href: A3H_SITE },
+  },
+  {
+    slug: "triple-a",
+    title: "Triple A",
+    form: "Film",
+    tagline: "The incredible true story of the beginning of intermediate little league baseball",
+    poster: { src: posterTripleA, alt: "Poster for Triple A, a film from Another 3 Hearts Experience, with a baseball field" },
+    branch: "slate",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWA1K3jtGC/` },
+  },
+  {
+    slug: "36-hours",
+    title: "36 Hours",
+    form: "Film",
+    tagline: "Strangers with nothing in common, except each other",
+    poster: { src: poster36Hours, alt: "Poster for 36 Hours, a film from Another 3 Hearts Experience" },
+    branch: "slate",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWE5QLjQe6/` },
+  },
+  {
+    slug: "boys-weekend",
+    title: "Boys Weekend",
+    form: "Film",
+    tagline: "I never had any friends like I had when I was 12, that's why I still have them now",
+    poster: { src: posterBoysWeekend, alt: "Poster for Boys Weekend, a film from Another 3 Hearts Experience, with a lake and a dock" },
+    branch: "slate",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWGhrND21g/` },
+  },
+  {
+    slug: "dominic",
+    title: "Dominic",
+    form: "Film",
+    tagline: "The greatest things in life are the small things",
+    branch: "slate",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWEUIJje-X/` },
+  },
+  {
+    slug: "marginalized",
+    title: "Marginalized",
+    form: "Film",
+    tagline: "Writings from those on the fringe",
+    poster: { src: posterMarginalized, alt: "Poster for Marginalized, handwritten on a sheet of lined paper" },
+    branch: "slate",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWEAC8jx0y/` },
+  },
+  {
+    slug: "a-brave-new-world",
+    title: "A Brave New World",
+    form: "Rock opera",
+    tagline: "A multimedia, multi-genre rock opera: a dystopian fantasia of the mind",
+    poster: { src: posterBraveNewWorld, alt: "Poster for A Brave New World, a rock opera from Another 3 Hearts Experience" },
+    branch: "slate",
+    source: { label: "Poster on Instagram", href: `${A3H_INSTAGRAM_2021}/CQWDhUEjENd/` },
+  },
+  {
+    slug: "gasoline",
+    title: "Gasoline",
+    form: "Memoir",
+    tagline: "Fuel of a generation",
+    poster: { src: posterGasoline, alt: "Poster for Gasoline, a memoir, shown as a red gasoline can" },
+    branch: "slate",
+    source: { label: "On the company's site", href: A3H_SITE },
+  },
+  {
+    slug: "the-elements-of-edgy-enlightenment",
+    title: "The Elements of Edgy Enlightenment",
+    form: "Series",
+    tagline: "Featuring Harrison Graham",
+    poster: { src: posterElements, alt: "Poster for The Elements of Edgy Enlightenment, laid out as a periodic table" },
+    branch: "slate",
+    source: { label: "On the company's site", href: A3H_SITE },
+  },
+];
+
+/* ------------------------------------------------------------------ */
+
+/** One item on a branch of the map: a work, a title on the slate, a channel. */
+export interface BranchItem {
+  label: string;
+  state: WorkState;
+  href?: string;
+  /** True when the link leaves harryhayman.com. */
+  external?: boolean;
+}
+
+/** A labelled branch of the map: Documentaries, Scripts and slate, Talks and proposals. */
+export interface Branch {
+  label: string;
+  items: BranchItem[];
+}
 
 export interface NetworkEntity {
   slug: string;
   name: string;
-  group: NetworkGroup;
   /** Harry's tie, as a short label: Founder, Producer, Curator. */
   tie: string;
   /** Only a site that is live and says what it is. */
   site?: WorkLink;
   /** A public profile to link when the organization has no working site of its own. */
   profile?: WorkLink;
-  /** Public record of the organization's own site. Each value is YYYY, YYYY-MM or YYYY-MM-DD. */
-  online?: {
-    /** Domain registry: when the linked web address was registered. */
-    registered?: string;
-    /** Internet Archive: the first saved copy of the linked site. */
-    firstArchived?: string;
-    /** The site's own page dates: its oldest page. */
-    pagesFrom?: string;
-    /** The site's own page dates or sitemap: the newest change found. */
-    updated?: string;
-  };
-  /** A project page on this site about it. */
-  project?: string;
+  /** Its own page in the Work section, when it has one. */
+  page?: string;
+  /** Set when the organization is no longer active. */
+  state?: "ended";
+  logo?: WorkImage;
+  /** The works that grow from it, grouped. */
+  branches?: Branch[];
   schemaType: "Organization" | "NGO" | "Restaurant" | "WebSite" | "CreativeWork" | "LocalBusiness";
-  /** founder / member / none: how the Organization node points back at Harry. */
+  /** How the Organization node points back at Harry. */
   schemaTie?: "founder" | "member";
 }
 
+export const projectBySlug = (slug: string) => projects.find((project) => project.slug === slug);
+export const slateBySlug = (slug: string) => slate.find((title) => title.slug === slug);
+export const workPath = (slug: string) => `/work/${slug}/`;
+
+/** Where a project's card and map node point: its page, its place elsewhere, or its card on /work/. */
+export const projectHref = (project: WorkProject) =>
+  project.page ? workPath(project.slug) : project.href ?? `/work/#${project.slug}`;
+
+/** A branch item for a project, by slug. */
+const workItem = (slug: string, label?: string): BranchItem => {
+  const project = projectBySlug(slug);
+  if (!project) throw new Error(`work.ts: no project "${slug}"`);
+  return { label: label ?? project.title, state: project.state, href: projectHref(project) };
+};
+
+/** A branch item for a title on the slate, by slug. */
+const slateItem = (slug: string): BranchItem => {
+  const title = slateBySlug(slug);
+  if (!title) throw new Error(`work.ts: no slate title "${slug}"`);
+  return { label: title.title, state: "slate", href: `${A3H_PAGE}#${title.slug}` };
+};
+
 export const network: NetworkEntity[] = [
-  {
-    slug: "feed-philly-coalition",
-    name: "Feed Philly Coalition",
-    group: "Organizations and brands",
-    tie: "Founder",
-    site: { label: "feedphillycoalition.org", href: "https://feedphillycoalition.org/" },
-    online: { registered: "2022-07-22", firstArchived: "2024-06-28" },
-    schemaType: "NGO",
-    schemaTie: "founder",
-  },
-  {
-    slug: "philadelphia-jazz-experience",
-    name: "The Philadelphia Jazz Experience",
-    group: "Organizations and brands",
-    tie: "Founder",
-    site: { label: "philadelphiajazzexperience.org", href: "https://philadelphiajazzexperience.org/" },
-    online: { registered: "2017-08-22", firstArchived: "2018-11-08", updated: "2026-02" },
-    schemaType: "NGO",
-    schemaTie: "founder",
-  },
-  {
-    slug: "gemini-strategic-consultants",
-    name: "Gemini Strategic Consultants",
-    group: "Organizations and brands",
-    tie: "Founder",
-    site: { label: "geministrategicconsultants.com", href: "https://www.geministrategicconsultants.com/" },
-    online: { registered: "2025-06-23", firstArchived: "2025-07-10", updated: "2026-11" },
-    schemaType: "Organization",
-    schemaTie: "founder",
-  },
-  {
-    slug: "i-am-hungry-in-philadelphia",
-    name: "I Am Hungry in Philadelphia",
-    group: "Organizations and brands",
-    tie: "Producer",
-    site: { label: "iamhungryinphilly.com", href: "https://iamhungryinphilly.com/" },
-    online: { registered: "2023-11-13", firstArchived: "2024-05" },
-    project: "i-am-hungry-in-philadelphia",
-    schemaType: "CreativeWork",
-  },
   {
     slug: "another-3-hearts-experience",
     name: "Another 3 Hearts Experience",
-    group: "Organizations and brands",
-    tie: "Creator",
-    site: { label: "another3heartsexperience.com", href: "https://another3heartsexperience.com/" },
-    online: { registered: "2024-01-02", firstArchived: "2024-09-11" },
+    tie: "Founder",
+    site: { label: "another3heartsexperience.com", href: A3H_SITE },
+    page: A3H_PAGE,
+    logo: { src: a3hLogo, alt: "Another 3 Hearts Experience logo", fit: "contain" },
+    branches: [
+      {
+        label: "Documentaries",
+        items: [
+          workItem("i-am-hungry-in-philadelphia"),
+          { label: "Next documentary, on mural arts and dementia", state: "in-progress", href: `${A3H_PAGE}#next-documentary` },
+          slateItem("betty-carter-live"),
+          slateItem("the-cadillac-club"),
+        ],
+      },
+      {
+        label: "Films and series",
+        items: [workItem("a-brave-new-philadelphia"), workItem("shadow-man"), workItem("the-jungle-animated")],
+      },
+      {
+        label: "Scripts and slate",
+        items: [
+          workItem("the-ninth-floor"),
+          ...slate.filter((title) => title.branch === "slate").map((title) => slateItem(title.slug)),
+        ],
+      },
+      {
+        label: "Books",
+        items: [workItem("run-joe-run"), workItem("every-great-baseball-player")],
+      },
+    ],
     schemaType: "Organization",
     schemaTie: "founder",
+  },
+  {
+    slug: "feed-philly-coalition",
+    name: "Feed Philly Coalition",
+    tie: "Founder",
+    site: { label: "feedphillycoalition.org", href: "https://feedphillycoalition.org/" },
+    schemaType: "NGO",
+    schemaTie: "founder",
+  },
+  {
+    slug: "philadelphia-food-economy",
+    name: "Philadelphia Food Economy",
+    tie: "Platform he leads",
+    site: { label: "philadelphiafoodeconomy.com", href: "https://www.philadelphiafoodeconomy.com/" },
+    schemaType: "WebSite",
   },
   {
     slug: "concrete-greens",
     name: "Concrete Greens",
-    group: "Organizations and brands",
     tie: "Venture he leads",
     profile: { label: "Concrete Greens on LinkedIn", href: "https://www.linkedin.com/company/concrete-greens/" },
     schemaType: "Organization",
   },
   {
+    slug: "shamba-sawa-food-access-initiative",
+    name: "Shamba Sawa Food Access Initiative",
+    tie: "Initiative in his network",
+    site: { label: "shambasawafoodaccessinitiative.org", href: "https://shambasawafoodaccessinitiative.org/" },
+    branches: [{ label: "Concepts", items: [workItem("shamba-sawa", "Mobile hydroponic food factory")] }],
+    schemaType: "NGO",
+  },
+  {
+    slug: "green-soul-gardens",
+    name: "Green Soul Gardens",
+    tie: "His living-wall venture",
+    site: { label: "greensoulgardens.com", href: "https://greensoulgardens.com/" },
+    schemaType: "Organization",
+  },
+  {
+    slug: "veggie-graffiti",
+    name: "Veggie Graffiti",
+    tie: "His earlier venture",
+    page: workPath("veggie-graffiti"),
+    state: "ended",
+    schemaType: "Organization",
+    schemaTie: "founder",
+  },
+  {
+    slug: "philadelphia-jazz-experience",
+    name: "The Philadelphia Jazz Experience",
+    tie: "Founder",
+    site: { label: "philadelphiajazzexperience.org", href: "https://philadelphiajazzexperience.org/" },
+    schemaType: "NGO",
+    schemaTie: "founder",
+  },
+  {
+    slug: "south",
+    name: "SOUTH Restaurant and Jazz Club",
+    tie: "Director of Operations, Bynum Hospitality Group",
+    site: { label: "southjazzkitchen.com", href: "https://www.southjazzkitchen.com/" },
+    schemaType: "Restaurant",
+  },
+  {
+    slug: "no-ads-only-art",
+    name: "No Ads! Only Art!",
+    tie: "Curator",
+    site: { label: "noadsonlyartphilly.com", href: "https://noadsonlyartphilly.com/" },
+    schemaType: "CreativeWork",
+  },
+  {
+    slug: "gemini-strategic-consultants",
+    name: "Gemini Strategic Consultants",
+    tie: "Founder",
+    site: { label: "geministrategicconsultants.com", href: "https://www.geministrategicconsultants.com/" },
+    schemaType: "Organization",
+    schemaTie: "founder",
+  },
+  {
     slug: "harry-hayman-creative",
     name: "Harry Hayman Creative",
-    group: "Organizations and brands",
     tie: "His creative studio",
     profile: { label: "Harry Hayman Creative on LinkedIn", href: "https://www.linkedin.com/company/harryhaymancreative/" },
     schemaType: "Organization",
     schemaTie: "founder",
   },
   {
+    slug: "harmony-touch-home-care",
+    name: "Harmony Touch Home Care",
+    tie: "In his network",
+    site: { label: "harmonytouchhomecare.com", href: "https://www.harmonytouchhomecare.com/" },
+    schemaType: "LocalBusiness",
+  },
+  {
     slug: "harry-hayman-philadelphia",
     name: "Harry Hayman Philadelphia",
-    group: "Organizations and brands",
     tie: "His Philadelphia profile",
     site: { label: "harryhaymanphiladelphia.com", href: "https://harryhaymanphiladelphia.com/" },
-    online: { registered: "2022-11-29", updated: "2026-09" },
     schemaType: "WebSite",
   },
   {
     slug: "harry-hayman-travels",
     name: "Harry Hayman Travels",
-    group: "Organizations and brands",
     tie: "His travel journal",
     site: { label: "harryhaymantravels.com", href: "https://harryhaymantravels.com/" },
-    online: { registered: "2024-09-20", firstArchived: "2025-01-27" },
     schemaType: "WebSite",
   },
+];
+
+export const entityBySlug = (slug: string) => network.find((entity) => entity.slug === slug);
+/** Where an organization is shown: its own page, or its node on the map. */
+export const entityHref = (entity: NetworkEntity) => entity.page ?? `/work/#${entity.slug}`;
+/** The structured-data id of an organization, shared by every page that names it. */
+export const entityId = (entity: NetworkEntity) =>
+  entity.slug === "gemini-strategic-consultants"
+    ? GEMINI_ID
+    : entity.slug === "another-3-hearts-experience"
+      ? `${SITE}${A3H_PAGE}#organization`
+      : `${SITE}/work/#${entity.slug}`;
+
+/* ------------------------------------------------------------------ */
+
+/**
+ * The map: Harry at the centre, the areas of his work around him, the
+ * organizations in each area, and the branches of work that grow from them.
+ * An area can hold works of its own that no single organization owns.
+ */
+export interface MapArea {
+  slug: string;
+  name: string;
+  entities: string[];
+  branches?: Branch[];
+}
+
+export const map: MapArea[] = [
   {
-    slug: "south",
-    name: "SOUTH Restaurant and Jazz Club",
-    group: "Organizations and brands",
-    tie: "Director of Operations, Bynum Hospitality Group",
-    site: { label: "southjazzkitchen.com", href: "https://www.southjazzkitchen.com/" },
-    online: { registered: "2018-02-07", firstArchived: "2018-04-03", updated: "2026-10" },
-    schemaType: "Restaurant",
+    slug: "film-and-storytelling",
+    name: "Film and storytelling",
+    entities: ["another-3-hearts-experience"],
   },
   {
-    slug: "philadelphia-food-economy",
-    name: "Philadelphia Food Economy",
-    group: "Platforms and initiatives",
-    tie: "Platform he leads",
-    site: { label: "philadelphiafoodeconomy.com", href: "https://www.philadelphiafoodeconomy.com/" },
-    online: { registered: "2024-10-15", firstArchived: "2025-07-12", updated: "2026-12" },
-    schemaType: "WebSite",
+    slug: "food-farming-and-gardens",
+    name: "Food, farming and gardens",
+    entities: [
+      "feed-philly-coalition",
+      "philadelphia-food-economy",
+      "concrete-greens",
+      "shamba-sawa-food-access-initiative",
+      "green-soul-gardens",
+      "veggie-graffiti",
+    ],
+    branches: [
+      { label: "Ventures and concepts", items: [workItem("elaines-garden")] },
+      { label: "Talks and proposals", items: [workItem("planting-the-future"), workItem("westtown-cea-pilot")] },
+    ],
   },
   {
-    slug: "shamba-sawa-food-access-initiative",
-    name: "Shamba Sawa Food Access Initiative",
-    group: "Platforms and initiatives",
-    tie: "Initiative in his network",
-    site: { label: "shambasawafoodaccessinitiative.org", href: "https://shambasawafoodaccessinitiative.org/" },
-    online: { registered: "2026-06-08", updated: "2026-06" },
-    project: "shamba-sawa",
-    schemaType: "NGO",
+    slug: "jazz-hospitality-and-the-arts",
+    name: "Jazz, hospitality and the arts",
+    entities: ["philadelphia-jazz-experience", "south", "no-ads-only-art"],
+    branches: [
+      {
+        label: "Events",
+        items: [
+          {
+            label: "The first Philadelphia Jazz Festival, 2017",
+            state: "completed",
+            href: "https://downbeat.com/news/detail/carrington-cohen-push-jazz-forward-in-philly",
+            external: true,
+          },
+        ],
+      },
+    ],
   },
   {
-    slug: "green-soul-gardens",
-    name: "Green Soul Gardens",
-    group: "Platforms and initiatives",
-    tie: "His living-wall venture",
-    site: { label: "greensoulgardens.com", href: "https://greensoulgardens.com/" },
-    online: { pagesFrom: "2021-11", updated: "2025-12" },
-    schemaType: "Organization",
+    slug: "consulting-and-brand-work",
+    name: "Consulting and brand work",
+    entities: ["gemini-strategic-consultants", "harry-hayman-creative", "harmony-touch-home-care"],
+    branches: [{ label: "Brand identity", items: [workItem("velvet-riot")] }],
   },
   {
-    slug: "no-ads-only-art",
-    name: "No Ads! Only Art!",
-    group: "Platforms and initiatives",
-    tie: "Curator",
-    site: { label: "noadsonlyartphilly.com", href: "https://noadsonlyartphilly.com/" },
-    online: { registered: "2026-09-20", firstArchived: "2026-09-21", updated: "2026-10" },
-    schemaType: "CreativeWork",
-  },
-  {
-    slug: "the-jungle-animated",
-    name: "The Jungle Animated",
-    group: "Platforms and initiatives",
-    tie: "Creator",
-    site: { label: "jungleanimated.com", href: "https://jungleanimated.com/" },
-    online: { registered: "2022-12-19", firstArchived: "2023-12-14", updated: "2024-03" },
-    project: "the-jungle-animated",
-    schemaType: "CreativeWork",
-  },
-  {
-    slug: "harmony-touch-home-care",
-    name: "Harmony Touch Home Care",
-    group: "Also in the network",
-    tie: "In his network",
-    site: { label: "harmonytouchhomecare.com", href: "https://www.harmonytouchhomecare.com/" },
-    online: { registered: "2025-06-30" },
-    schemaType: "LocalBusiness",
+    slug: "his-own-channels",
+    name: "His own channels",
+    entities: ["harry-hayman-philadelphia", "harry-hayman-travels"],
+    branches: [{ label: "Writing", items: [{ label: "The blog on harryhayman.com", state: "in-progress", href: "/blog/" }] }],
   },
 ];
 
 /* Dated events that belong to an organization or to Harry rather than to one project. */
-export const milestones: WorkEvent[] = [
+export const milestones: (WorkEvent & { link?: string })[] = [
   {
     date: "2017-04",
     label: "Executive director of the first Philadelphia Jazz Festival, 23 to 30 April 2017",
     source: "DownBeat, 27 April 2017",
     href: "https://downbeat.com/news/detail/carrington-cohen-push-jazz-forward-in-philly",
   },
-  { date: "2017-08-22", label: "The Philadelphia Jazz Experience: web address registered", source: "Domain registry" },
-  { date: "2019-04-16", label: "Feed Philly Coalition: first web address registered", source: "Domain registry" },
-  { date: "2020-01-20", label: "harryhayman.com registered", source: "Domain registry" },
-  { date: "2020-07", label: "harryhayman.com first archived online", source: "Internet Archive" },
-  { date: "2022-07-22", label: "Feed Philly Coalition: feedphillycoalition.org registered", source: "Domain registry" },
-  { date: "2024-01-02", label: "Another 3 Hearts Experience: web address registered", source: "Domain registry" },
-  { date: "2024-10-15", label: "Philadelphia Food Economy: web address registered", source: "Domain registry" },
-  { date: "2025-06-23", label: "Gemini Strategic Consultants: the firm's new name goes online", source: "Domain registry" },
-  { date: "2026-05", label: "Philadelphia Food Economy: rebuilt as a public platform for the city's food system", source: "Site page dates" },
-  { date: "2026-09-20", label: "No Ads! Only Art!: the exhibition's site is registered", source: "Domain registry" },
+  {
+    date: "2021-06",
+    label: "Another 3 Hearts Experience presents its film titles, each with a poster",
+    link: `${A3H_PAGE}#slate`,
+  },
+  {
+    date: "2026-09",
+    label: "Another 3 Hearts Experience: its next documentary, on mural arts and dementia, at the concept stage",
+    link: `${A3H_PAGE}#next-documentary`,
+  },
 ];
 
 /* ------------------------------------------------------------------ */
 
 export interface WorkCopy {
-  hub: { title: string; lede: string; meta_description: string; projects_intro: string; network_intro: string; timeline_intro: string };
+  hub: {
+    title: string;
+    lede: string;
+    meta_description: string;
+    map_intro: string;
+    in_progress_intro: string;
+    completed_intro: string;
+    scripts_intro: string;
+    documents_intro: string;
+    earlier_intro: string;
+    timeline_intro: string;
+  };
   projects: Record<string, { card: string; meta_description?: string; lede?: string; blocks?: Record<string, string[]> }>;
   entities: Record<string, { about: string; connection: string }>;
+  studio: {
+    meta_description: string;
+    lede: string;
+    blocks: { about: string[] };
+    documentaries_intro: string;
+    films_intro: string;
+    scripts_intro: string;
+    books_intro: string;
+    next_documentary: string;
+  };
 }
 
 export const copy = copyJson as WorkCopy;
 
-export const workPath = (slug: string) => `/work/${slug}/`;
-export const networkAnchor = (slug: string) => `/work/#${slug}`;
-export const projectBySlug = (slug: string) => projects.find((project) => project.slug === slug);
-export const entityBySlug = (slug: string) => network.find((entity) => entity.slug === slug);
+/* The sections of /work/, in order. Each project sits in exactly one. */
+export const inProgress = projects.filter((project) => project.state === "in-progress" && !project.shelf);
+export const completed = projects.filter((project) => project.state === "completed" && !project.shelf);
+export const documents = projects.filter((project) => project.shelf === "documents");
+export const earlier = projects.filter((project) => project.state === "ended" && !project.shelf);
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -637,10 +974,10 @@ export function formatDate(date: string): string {
   return day ? `${Number(day)} ${name} ${year}` : `${name} ${year}`;
 }
 
-/** Every dated event, oldest first, each tied to its project page when it has one. */
-export function timeline(): (WorkEvent & { project?: string })[] {
+/** Every dated event, oldest first, each tied to the place on the site that shows it. */
+export function timeline(): (WorkEvent & { link?: string })[] {
   const fromProjects = projects.flatMap((project) =>
-    project.events.map((event) => ({ ...event, project: project.page ? project.slug : undefined })),
+    project.events.map((event) => ({ ...event, link: projectHref(project) })),
   );
   const pad = (date: string) => (date.length === 4 ? `${date}-00-00` : date.length === 7 ? `${date}-00` : date);
   return [...milestones, ...fromProjects].sort((a, b) => pad(a.date).localeCompare(pad(b.date)));

@@ -4,13 +4,15 @@ export const prerender = true;
 import { getCollection } from "astro:content";
 import { Image, getImage } from "astro:assets";
 import AppLayout from "@layouts/AppLayout.astro";
+import StateDot from "@components/work/StateDot.astro";
 import { absolute, postPath } from "../../lib/paths";
 import {
   PERSON_ID,
+  STATE_LABEL,
   copy,
   entityBySlug,
+  entityHref,
   formatDate,
-  networkAnchor,
   projects,
   workPath,
 } from "@data/work";
@@ -85,10 +87,10 @@ const workSchema = {
   mainEntityOfPage: { "@id": `${url}#webpage` },
   ...(imageUrl ? { image: imageUrl } : {}),
   ...(isVenture
-    ? { founder: { "@id": PERSON_ID }, foundingDate: project.started, url }
+    ? { founder: { "@id": PERSON_ID }, ...(project.started ? { foundingDate: project.started } : {}), url }
     : {
         [project.schemaRole]: { "@id": PERSON_ID },
-        dateCreated: project.started,
+        ...(project.started ? { dateCreated: project.started } : {}),
         inLanguage: "en-US",
         creativeWorkStatus: project.status,
       }),
@@ -147,9 +149,13 @@ const breadcrumbSchema = {
 
 const facts = [
   { label: "Role", value: project.role },
-  { label: "Years", value: project.years },
+  ...(project.years ? [{ label: "Years", value: project.years }] : []),
   { label: "Status", value: project.status },
 ];
+const factCols = facts.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2";
+
+/* The credits band leaves out an empty credits or milestones column. */
+const bandCols = 1 + Number(project.credits.length > 0) + Number(project.events.length > 0);
 
 /* On the project's own page an event does not need the project's name in front of it. */
 const ownLabel = (label: string) =>
@@ -183,7 +189,13 @@ const galleryCols = (count: number) =>
 
       <div class:list={["grid gap-10 lg:grid-cols-12", contain ? "lg:items-center" : "lg:items-end"]}>
         <div class:list={[contain ? "lg:col-span-7" : "lg:col-span-8"]}>
-          <p class="chip chip-accent text-[0.75rem] uppercase tracking-[0.14em]">{project.kind}</p>
+          <p class="flex flex-wrap items-center gap-3">
+            <span class="chip chip-accent text-[0.75rem] uppercase tracking-[0.14em]">{project.kind}</span>
+            <span class="inline-flex items-center gap-2 text-sm font-medium text-[rgb(var(--text-secondary))]">
+              <StateDot state={project.state} />
+              {STATE_LABEL[project.state]}
+            </span>
+          </p>
           <h1 class="display-2 mt-5 text-[rgb(var(--text-primary))]">{project.title}</h1>
           {
             project.subtitle && (
@@ -217,7 +229,7 @@ const galleryCols = (count: number) =>
         }
       </div>
 
-      <dl class="mt-10 grid border-y border-[rgb(var(--nav-border))] sm:grid-cols-3 sm:divide-x sm:divide-[rgb(var(--nav-border))]">
+      <dl class:list={["mt-10 grid border-y border-[rgb(var(--nav-border))] sm:divide-x sm:divide-[rgb(var(--nav-border))]", factCols]}>
         {
           facts.map((fact, index) => (
             <div class:list={["px-1 py-4 sm:px-5", index > 0 && "border-t border-[rgb(var(--nav-border))] sm:border-t-0"]}>
@@ -352,9 +364,10 @@ const galleryCols = (count: number) =>
     <!-- Credits, record, links -->
     <section
       class="mt-6 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
-      aria-label="Credits and record"
+      aria-label="Credits and milestones"
     >
-      <div class="wrap section-tight grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+      <div class:list={["wrap section-tight grid gap-10 md:grid-cols-2", bandCols === 3 && "lg:grid-cols-3"]}>
+        {project.credits.length > 0 && (
         <div>
           <h2 class="kicker font-sans">Credits</h2>
           <dl class="mt-4 grid gap-3">
@@ -366,8 +379,7 @@ const galleryCols = (count: number) =>
                     {credit.href ? (
                       <a
                         href={credit.href}
-                        target="_blank"
-                        rel="noopener"
+                        {...(credit.href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}
                         class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 hover:text-[rgb(var(--accent))]"
                       >
                         {credit.name}
@@ -388,16 +400,17 @@ const galleryCols = (count: number) =>
             }
           </dl>
         </div>
+        )}
 
+        {project.events.length > 0 && (
         <div>
-          <h2 class="kicker font-sans">On the record</h2>
+          <h2 class="kicker font-sans">Milestones</h2>
           <ol class="mt-4 grid gap-3">
             {
               project.events.map((event) => (
                 <li>
                   <time datetime={event.date} class="block text-sm text-[rgb(var(--text-muted))]">
                     {formatDate(event.date)}
-                    {event.source && <span> ({event.source})</span>}
                   </time>
                   <span class="font-medium text-[rgb(var(--text-primary))]">
                     {ownLabel(event.label)}
@@ -413,8 +426,9 @@ const galleryCols = (count: number) =>
             </svg>
           </a>
         </div>
+        )}
 
-        <div class="md:col-span-2 lg:col-span-1">
+        <div class:list={[bandCols === 3 && "md:col-span-2 lg:col-span-1"]}>
           {
             project.links.length > 0 && (
               <div class="mb-8">
@@ -443,7 +457,7 @@ const galleryCols = (count: number) =>
                 <ul class="mt-4 flex flex-wrap gap-2">
                   {related.map((entity) => (
                     <li>
-                      <a href={networkAnchor(entity.slug)} class="chip">
+                      <a href={entityHref(entity)} class="chip">
                         {entity.name}
                       </a>
                     </li>

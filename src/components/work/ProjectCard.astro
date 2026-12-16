@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import StateDot from "./StateDot.astro";
 import { copy, workPath, type WorkProject } from "@data/work";
 
 interface Props {
@@ -7,11 +8,17 @@ interface Props {
   /** "lead" = the wide card that opens the list, "card" = the grid card. */
   variant?: "lead" | "card";
   index: number;
+  /** Heading level of the title: h3 under a section heading, h4 under a group. */
+  level?: 3 | 4;
+  /** False when the card sits on the page its link would open. */
+  linked?: boolean;
 }
 
-const { project, variant = "card", index } = Astro.props;
+const { project, variant = "card", index, level = 3, linked = true } = Astro.props;
 const text = copy.projects[project.slug]?.card ?? "";
-const href = project.page ? workPath(project.slug) : undefined;
+/* Its own page, or the place on the site that shows it; a card with neither is not a link. */
+const href = !linked ? undefined : project.page ? workPath(project.slug) : project.href;
+const Heading = level === 3 ? "h3" : "h4";
 const num = String(index + 1).padStart(2, "0");
 const cover = project.cover;
 const contain = cover?.fit === "contain";
@@ -19,8 +26,9 @@ const lead = variant === "lead";
 ---
 
 <article
+  id={project.slug}
   class:list={[
-    "card group relative flex h-full overflow-hidden",
+    "card group relative flex h-full scroll-mt-24 overflow-hidden",
     href && "card-link",
     lead ? "flex-col lg:flex-row" : "flex-col",
   ]}
@@ -40,6 +48,7 @@ const lead = variant === "lead";
           style={cover.position ? `object-position: ${cover.position}` : undefined}
           class:list={[
             "h-full w-full",
+            lead && "lg:absolute lg:inset-0",
             contain
               ? "object-contain p-5"
               : "object-cover transition-transform duration-700 group-hover:scale-[1.03]",
@@ -66,7 +75,7 @@ const lead = variant === "lead";
 
   <div class:list={["flex flex-1 flex-col p-6", lead && "sm:p-8 lg:justify-center"]}>
     <p class="index-num">{num}</p>
-    <h3
+    <Heading
       class:list={[
         lead ? "heading-2 mt-2" : "heading-3 mt-2",
         "text-[rgb(var(--text-primary))]",
@@ -84,7 +93,7 @@ const lead = variant === "lead";
           project.title
         )
       }
-    </h3>
+    </Heading>
     <p
       class:list={[
         "mt-3 leading-relaxed text-[rgb(var(--text-secondary))]",
@@ -96,13 +105,22 @@ const lead = variant === "lead";
     <div
       class="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[rgb(var(--nav-border))] pt-4"
     >
-      <p class="meta">
-        {project.years}<span aria-hidden="true"> &middot; </span>{project.status}
+      <p class="meta inline-flex items-center gap-2">
+        <StateDot state={project.state} />
+        <span>
+          {project.years && (
+            <>
+              {project.years}
+              <span aria-hidden="true"> &middot; </span>
+            </>
+          )}
+          {project.status}
+        </span>
       </p>
       {
         href && (
           <span class="link-more" aria-hidden="true">
-            View project
+            {project.page ? "View project" : "Read more"}
             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
             </svg>
