@@ -1,0 +1,46 @@
+---
+import type { WorkState } from "@data/work";
+
+/*
+ * The small mark that says where a piece of work stands, the same on the
+ * map, the cards and the posters: filled accent for in progress, filled ink
+ * for completed, grey for no longer active, an open ring for announced.
+ */
+interface Props {
+  state: WorkState;
+}
+
+const { state } = Astro.props;
+---
+
+<span class:list={["state-dot", `state-${state}`]} aria-hidden="true"></span>
+
+<style>
+  .state-dot {
+    display: inline-block;
+    flex: none;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border-radius: 999px;
+    vertical-align: 0.06em;
+  }
+
+  .state-in-progress {
+    background: rgb(var(--accent));
+    box-shadow: 0 0 0 3px rgba(var(--brand-500), 0.18);
+  }
+
+  .state-completed {
+    background: rgb(var(--text-primary));
+  }
+
+  .state-ended {
+    background: rgb(var(--text-muted));
+    opacity: 0.55;
+  }
+
+  .state-slate {
+    border: 1.5px solid rgb(var(--accent));
+    background: transparent;
+  }
+</style>

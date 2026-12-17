@@ -1,0 +1,410 @@
+---
+export const prerender = true;
+
+import AppLayout from "@layouts/AppLayout.astro";
+import ProjectCard from "@components/work/ProjectCard.astro";
+import PosterTile from "@components/work/PosterTile.astro";
+import WorkMap from "@components/work/WorkMap.astro";
+import { absolute } from "../../lib/paths";
+import {
+  A3H_PAGE,
+  PERSON_ID,
+  completed,
+  copy,
+  documents,
+  earlier,
+  entityId,
+  inProgress,
+  map,
+  network,
+  projects,
+  slate,
+  timeline,
+  workPath,
+} from "@data/work";
+
+/*
+ * The hub. It opens with the map of how Harry's work connects, then the work
+ * itself by where it stands: in progress, completed, the film slate, the
+ * documents and the earlier projects that are no longer active. Each list
+ * keeps the order of src/data/work.ts, so the first project in progress
+ * there is the lead card here.
+ */
+const hub = copy.hub;
+const [lead, ...restInProgress] = inProgress;
+
+const events = timeline();
+const years = [...new Set(events.map((event) => event.date.slice(0, 4)))];
+const firstYear = years[0];
+const lastYear = years[years.length - 1];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The part of a date the year heading does not already say: "20 Jun", "Jun" or nothing. */
+const dayAndMonth = (date: string) => {
+  const [, month, day] = date.split("-");
+  if (!month) return "";
+  const name = MONTHS[Number(month) - 1];
+  return day ? `${Number(day)} ${name}` : `${name}`;
+};
+
+const jumps = [
+  { href: "#map", figure: String(map.length), label: "Areas of his work" },
+  { href: "#in-progress", figure: String(inProgress.length), label: "In progress" },
+  { href: "#completed", figure: String(completed.length), label: "Completed" },
+  { href: "#slate", figure: String(slate.length), label: "On the film slate" },
+  { href: "#documents", figure: String(documents.length), label: "Talks and proposals" },
+  { href: "#timeline", figure: `${firstYear} to ${lastYear}`, label: "Timeline" },
+];
+
+/* ---- Structured data: the page, the work, the organizations ---- */
+const url = absolute("/work/");
+
+const pageSchema = {
+  "@type": "CollectionPage",
+  "@id": `${url}#webpage`,
+  url,
+  name: hub.title,
+  description: hub.meta_description,
+  inLanguage: "en-US",
+  isPartOf: { "@id": "https://harryhayman.com/#website" },
+  about: { "@id": PERSON_ID },
+  breadcrumb: { "@id": `${url}#breadcrumb` },
+  mainEntity: { "@id": `${url}#projects` },
+  hasPart: { "@id": `${url}#network` },
+};
+
+const projectList = {
+  "@type": "ItemList",
+  "@id": `${url}#projects`,
+  name: "Work by Harry Hayman",
+  itemListElement: projects
+    .filter((project) => project.page)
+    .map((project, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: project.title,
+      url: absolute(workPath(project.slug)),
+    })),
+};
+
+const networkList = {
+  "@type": "ItemList",
+  "@id": `${url}#network`,
+  name: "Organizations, brands and platforms connected to Harry Hayman",
+  itemListElement: network.map((entity, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    item: { "@id": entityId(entity) },
+  })),
+};
+
+const entityNodes = network
+  .filter((entity) => entity.slug !== "gemini-strategic-consultants")
+  .map((entity) => ({
+    "@type": entity.schemaType,
+    "@id": entityId(entity),
+    name: entity.name,
+    description: copy.entities[entity.slug]?.about,
+    ...(entity.site ? { url: entity.site.href } : {}),
+    ...(entity.profile ? { sameAs: [entity.profile.href] } : {}),
+    ...(entity.page ? { subjectOf: { "@id": `${absolute(entity.page)}#webpage` } } : {}),
+    ...(entity.schemaTie === "founder" ? { founder: { "@id": PERSON_ID } } : {}),
+    ...(entity.schemaType === "CreativeWork" || entity.schemaType === "WebSite"
+      ? { creator: { "@id": PERSON_ID } }
+      : {}),
+  }));
+
+const breadcrumbSchema = {
+  "@type": "BreadcrumbList",
+  "@id": `${url}#breadcrumb`,
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: absolute("/") },
+    { "@type": "ListItem", position: 2, name: "Work" },
+  ],
+};
+---
+
+<AppLayout
+  title={`${hub.title}: Projects, Films, Ventures and Writing`}
+  description={hub.meta_description}
+  jsonLd={[pageSchema, projectList, networkList, ...entityNodes, breadcrumbSchema]}
+>
+  <!-- Header -->
+  <section class="wrap pt-12 sm:pt-16">
+    <div class="grid gap-8 lg:grid-cols-12 lg:items-end">
+      <div class="lg:col-span-7">
+        <p class="kicker">Work</p>
+        <h1 class="display-2 mt-5">{hub.title}</h1>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="lede">{hub.lede}</p>
+      </div>
+    </div>
+
+    <nav aria-label="On this page" class="mt-10 border-y border-[rgb(var(--nav-border))]">
+      <ul class="work-jumps grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+        {
+          jumps.map((jump) => (
+            <li>
+              <a
+                href={jump.href}
+                class="group block h-full px-1 py-4 transition-colors hover:bg-[rgb(var(--accent-soft))] sm:px-4"
+              >
+                <span class="block font-serif text-2xl font-bold text-[rgb(var(--text-primary))]">
+                  {jump.figure}
+                </span>
+                <span class="mt-1 block text-sm font-medium text-[rgb(var(--text-muted))] transition-colors group-hover:text-[rgb(var(--accent))]">
+                  {jump.label}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </section>
+
+  <!-- The map -->
+  <section
+    id="map"
+    class="mt-12 scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
+    aria-labelledby="map-heading"
+  >
+    <div class="wrap section">
+      <div class="section-head">
+        <div>
+          <p class="kicker">The map</p>
+          <h2 id="map-heading" class="heading-2 mt-3">How his work connects</h2>
+        </div>
+        <p class="meta max-w-md sm:text-right">{hub.map_intro}</p>
+      </div>
+      <WorkMap />
+    </div>
+  </section>
+
+  <!-- In progress -->
+  <section id="in-progress" class="wrap section-tight scroll-mt-20" aria-labelledby="in-progress-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">In progress</p>
+        <h2 id="in-progress-heading" class="heading-2 mt-3">What he is making now</h2>
+      </div>
+      <p class="meta max-w-md sm:text-right">{hub.in_progress_intro}</p>
+    </div>
+
+    {lead && <ProjectCard project={lead} variant="lead" index={0} />}
+
+    <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3 lg:gap-8">
+      {
+        restInProgress.map((project, index) => (
+          <div class="h-full" data-aos="fade-up" data-aos-delay={(index % 3) * 70}>
+            <ProjectCard project={project} index={index + 1} />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Completed -->
+  <section id="completed" class="wrap section-tight scroll-mt-20" aria-labelledby="completed-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">Completed</p>
+        <h2 id="completed-heading" class="heading-2 mt-3">Finished work</h2>
+      </div>
+      <p class="meta max-w-md sm:text-right">{hub.completed_intro}</p>
+    </div>
+
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+      {
+        completed.map((project, index) => (
+          <div class="h-full" data-aos="fade-up" data-aos-delay={(index % 3) * 70}>
+            <ProjectCard project={project} index={index} />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- The film slate -->
+  <section
+    id="slate"
+    class="scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
+    aria-labelledby="slate-heading"
+  >
+    <div class="wrap section-tight">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Another 3 Hearts Experience</p>
+          <h2 id="slate-heading" class="heading-2 mt-3">Scripts and film slate</h2>
+        </div>
+        <p class="meta max-w-md sm:text-right">{hub.scripts_intro}</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-5">
+        {
+          slate.map((title) => (
+            <PosterTile
+              id={`slate-${title.slug}`}
+              title={title.title}
+              kind={title.form}
+              state="slate"
+              status="Not yet produced"
+              tagline={title.tagline}
+              poster={title.poster}
+              links={[title.source]}
+            />
+          ))
+        }
+      </div>
+
+      <p class="mt-8">
+        <a href={`${A3H_PAGE}#slate`} class="btn btn-secondary">
+          Everything at Another 3 Hearts Experience
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Documents -->
+  <section id="documents" class="wrap section-tight scroll-mt-20" aria-labelledby="documents-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">Documents</p>
+        <h2 id="documents-heading" class="heading-2 mt-3">Talks and proposals</h2>
+      </div>
+      <p class="meta max-w-md sm:text-right">{hub.documents_intro}</p>
+    </div>
+
+    <div class="grid gap-6 sm:grid-cols-2 lg:gap-8">
+      {
+        documents.map((project, index) => (
+          <div class="h-full" data-aos="fade-up" data-aos-delay={(index % 3) * 70}>
+            <ProjectCard project={project} index={index} />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Earlier projects -->
+  {
+    earlier.length > 0 && (
+      <section id="earlier" class="wrap section-tight scroll-mt-20" aria-labelledby="earlier-heading">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Earlier projects</p>
+            <h2 id="earlier-heading" class="heading-2 mt-3">No longer active</h2>
+          </div>
+          <p class="meta max-w-md sm:text-right">{hub.earlier_intro}</p>
+        </div>
+
+        <div class="grid gap-6 lg:gap-8">
+          {earlier.map((project, index) => (
+            <ProjectCard project={project} variant="lead" index={index} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Timeline -->
+  <section id="timeline" class="wrap section scroll-mt-20" aria-labelledby="timeline-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">Milestones</p>
+        <h2 id="timeline-heading" class="heading-2 mt-3">
+          Timeline, {firstYear} to {lastYear}
+        </h2>
+      </div>
+      <p class="meta max-w-md sm:text-right">{hub.timeline_intro}</p>
+    </div>
+
+    <ol class="work-timeline">
+      {
+        years.map((year) => (
+          <li class="grid gap-x-8 gap-y-3 border-t border-[rgb(var(--nav-border))] py-7 first:border-t-0 first:pt-0 md:grid-cols-[7rem_1fr]">
+            <h3 class="font-serif text-3xl font-bold leading-none text-[rgb(var(--accent))]">{year}</h3>
+            <ol class="grid gap-4">
+              {events
+                .filter((event) => event.date.startsWith(year))
+                .map((event) => (
+                  <li class="grid grid-cols-[4.25rem_1fr] gap-x-4">
+                    <time
+                      datetime={event.date}
+                      class="pt-0.5 text-sm font-semibold tabular-nums text-[rgb(var(--text-muted))]"
+                    >
+                      {dayAndMonth(event.date)}
+                    </time>
+                    <p class="leading-relaxed text-[rgb(var(--text-primary))]">
+                      {event.link ? (
+                        <a
+                          href={event.link}
+                          class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 transition-colors hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
+                        >
+                          {event.label}
+                        </a>
+                      ) : (
+                        event.label
+                      )}
+                      {event.source && (
+                        <span class="block text-sm text-[rgb(var(--text-muted))]">
+                          {event.href ? (
+                            <a href={event.href} target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-[rgb(var(--accent))]">
+                              {event.source}
+                            </a>
+                          ) : (
+                            event.source
+                          )}
+                        </span>
+                      )}
+                    </p>
+                  </li>
+                ))}
+            </ol>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <!-- Call to action -->
+  <section class="wrap pb-4" aria-labelledby="work-contact-heading">
+    <div class="panel-ink px-6 py-12 sm:px-12 sm:py-16">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="kicker justify-center">Collaborate</p>
+        <h2 id="work-contact-heading" class="heading-2 mt-4 text-white">
+          Work with Harry
+        </h2>
+        <p class="mt-4 text-[rgb(var(--ink-panel-muted))] sm:text-lg">
+          For a project, a partnership or a question about anything on this page.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="/contact/" class="btn btn-on-ink btn-lg">
+            Get in touch with Harry
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"></path>
+            </svg>
+          </a>
+          <a href="/blog/" class="btn btn-ghost-on-ink btn-lg">Read his blog</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</AppLayout>
+
+<style>
+  /* The jump links sit in a ruled grid: a line between neighbours at every width. */
+  .work-jumps > li {
+    border-top: 1px solid rgb(var(--nav-border));
+    border-left: 1px solid rgb(var(--nav-border));
+    margin-top: -1px;
+    margin-left: -1px;
+  }
+  .work-jumps {
+    overflow: hidden;
+  }
+</style>
