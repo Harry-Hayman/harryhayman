@@ -6,8 +6,12 @@ import {
   copy,
   documents,
   earlier,
+  entityBySlug,
+  entityHref,
   inProgress,
   network,
+  now,
+  projectBySlug,
   projectHref,
   slate,
   type WorkProject,
@@ -33,6 +37,22 @@ function workLine(project: WorkProject) {
     absolute(projectHref(project)),
     `${copy.projects[project.slug]?.card ?? ""} Status: ${project.status.toLowerCase()}.`,
   );
+}
+
+/** The work Harry is most focused on now, in the order /work/ shows it. */
+function nowLines() {
+  return now
+    .map((item) => {
+      if (item.type === "project") {
+        const project = projectBySlug(item.slug);
+        return project ? workLine(project) : "";
+      }
+      const entity = entityBySlug(item.slug);
+      const text = copy.entities[item.slug];
+      return entity ? link(entity.name, absolute(entityHref(entity)), `${text?.about ?? ""} ${text?.connection ?? ""}`) : "";
+    })
+    .filter(Boolean)
+    .join("\n");
 }
 
 export async function GET() {
@@ -77,6 +97,10 @@ ${link("Another Three Hearts Experience", "https://another3heartsexperience.com/
 ## Work
 
 ${link("Another 3 Hearts Experience", absolute(A3H_PAGE), copy.studio.meta_description)}
+
+### Now: the work Harry is most focused on
+
+${nowLines()}
 
 ### In progress
 

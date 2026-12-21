@@ -34,7 +34,8 @@ import ptfTalk from "../assets/blogs/speaking-on-the-future-of-school-food/image
 import ptfDeck from "../assets/work/planting-the-future/deck-cover.jpg";
 import westtownCover from "../assets/work/westtown-cea-pilot/cover.jpg";
 import bnpHero from "../assets/work/a-brave-new-philadelphia/hero.jpg";
-import iahLogo from "../assets/data/business_logo/i_am_hungry.jpg";
+import iahInterview from "../assets/work/i-am-hungry-in-philadelphia/final-interview.jpg";
+import cgLogo from "../assets/work/concrete-greens/logo.jpg";
 import rjrCover from "../assets/work/run-joe-run/cover.jpg";
 import baseballCover from "../assets/work/every-great-baseball-player/cover.jpg";
 import velvetMonogram from "../assets/work/velvet-riot/monogram.jpg";
@@ -208,13 +209,17 @@ export const projects: WorkProject[] = [
     subtitle: "The Many Faces of Food Insecurity",
     kind: "Documentary film",
     state: "in-progress",
-    status: "In production",
+    status: "In postproduction",
     years: "2023 to today",
     started: "2023",
     role: "Produced by Harry Hayman",
     schemaType: "Movie",
     schemaRole: "producer",
-    cover: { src: iahLogo, alt: "Title mark of the documentary I Am Hungry: The Many Faces of Food Insecurity", fit: "contain" },
+    cover: {
+      src: iahInterview,
+      alt: "Harry Hayman answers the director's questions at the altar rail of a Philadelphia church, filming the final interview for I Am Hungry in Philadelphia",
+      caption: "The final interview, December 2026. Photo: Fox Murray.",
+    },
     sections: [
       { block: "film", heading: "The film" },
       { block: "animations", heading: "Three animated segments" },
@@ -229,44 +234,26 @@ export const projects: WorkProject[] = [
     relatedPosts: [
       "harry-hayman-behind-the-scenes-of-building-a-documentary-on-hunger-and-whyy-it-matters",
       "harry-hayman-captures-raw-truth-on-north-philadelphia-streets-for-i-am-hungry-documentary",
+      "i-am-hungry-the-final-stretch",
     ],
     relatedNetwork: ["another-3-hearts-experience", "feed-philly-coalition"],
     events: [
       { date: "2025-10", label: "I Am Hungry in Philadelphia: work begins on three animated segments" },
       { date: "2026-01", label: "I Am Hungry in Philadelphia: the three animated segments are completed" },
+      { date: "2026-12-19", label: "I Am Hungry in Philadelphia: the final interview is filmed in a Philadelphia church" },
     ],
-    page: true,
-  },
-  {
-    slug: "every-great-baseball-player",
-    title: "Every Great Baseball Player Was Once a Beginner",
-    kind: "Picture book",
-    state: "in-progress",
-    status: "In progress, not yet published",
-    years: "2026",
-    started: "2026-01",
-    role: "Written by Harry Hayman",
-    schemaType: "Book",
-    schemaRole: "author",
-    cover: { src: baseballCover, alt: "Cover of the picture book Every Great Baseball Player Was Once a Beginner, by Harry Hayman", fit: "contain" },
-    sections: [{ block: "book", heading: "The book" }],
-    credits: [{ role: "Author", name: "Harry Hayman" }],
-    links: [],
-    relatedPosts: [],
-    relatedNetwork: ["another-3-hearts-experience"],
-    events: [{ date: "2026-01", label: "Every Great Baseball Player Was Once a Beginner: Harry begins the picture book" }],
     page: true,
   },
   {
     slug: "the-ninth-floor",
     title: "The Ninth Floor",
-    kind: "Screenplay",
+    kind: "Film",
     state: "in-progress",
-    status: "In development",
+    status: "Coming soon",
     years: "2026",
     started: "2026",
     role: "Written by Harry Hayman",
-    schemaType: "CreativeWork",
+    schemaType: "Movie",
     schemaRole: "author",
     sections: [],
     credits: [],
@@ -282,27 +269,6 @@ export const projects: WorkProject[] = [
     events: [{ date: "2026-12", label: "The Ninth Floor: the screenplay moves toward the screen, with locations being scouted in Philadelphia" }],
     page: false,
     href: `${A3H_PAGE}#the-ninth-floor`,
-  },
-  {
-    slug: "shadow-man",
-    title: "Shadow Man",
-    kind: "Short film",
-    state: "in-progress",
-    status: "In development",
-    years: "2026",
-    started: "2026-07",
-    role: "Another 3 Hearts Experience",
-    schemaType: "Movie",
-    schemaRole: "producer",
-    cover: { src: posterShadowMan, alt: "A man half lit in a dark room, the image Another 3 Hearts Experience shared for its short film Shadow Man", position: "50% 72%" },
-    sections: [],
-    credits: [],
-    links: [{ label: "On Instagram", href: "https://www.instagram.com/another3hearts/p/DaiNW3BCotL/" }],
-    relatedPosts: [],
-    relatedNetwork: ["another-3-hearts-experience"],
-    events: [{ date: "2026-07", label: "Shadow Man: Another 3 Hearts Experience shares its short film in development" }],
-    page: false,
-    href: `${A3H_PAGE}#shadow-man`,
   },
   {
     slug: "shamba-sawa",
@@ -334,6 +300,47 @@ export const projects: WorkProject[] = [
     relatedNetwork: ["shamba-sawa-food-access-initiative", "concrete-greens", "feed-philly-coalition"],
     events: [{ date: "2026-07", label: "Shamba Sawa: mobile hydroponic food factory concept drawn in six views" }],
     page: true,
+  },
+  {
+    slug: "every-great-baseball-player",
+    title: "Every Great Baseball Player Was Once a Beginner",
+    kind: "Picture book",
+    state: "in-progress",
+    status: "In progress, not yet published",
+    years: "2026",
+    started: "2026-01",
+    role: "Written by Harry Hayman",
+    schemaType: "Book",
+    schemaRole: "author",
+    cover: { src: baseballCover, alt: "Cover of the picture book Every Great Baseball Player Was Once a Beginner, by Harry Hayman", fit: "contain" },
+    sections: [{ block: "book", heading: "The book" }],
+    credits: [{ role: "Author", name: "Harry Hayman" }],
+    links: [],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [{ date: "2026-01", label: "Every Great Baseball Player Was Once a Beginner: Harry begins the picture book" }],
+    page: true,
+  },
+  {
+    slug: "shadow-man",
+    title: "Shadow Man",
+    kind: "Short film",
+    state: "in-progress",
+    status: "In development",
+    years: "2026",
+    started: "2026-07",
+    role: "Another 3 Hearts Experience",
+    schemaType: "Movie",
+    schemaRole: "producer",
+    cover: { src: posterShadowMan, alt: "A man half lit in a dark room, the image Another 3 Hearts Experience shared for its short film Shadow Man", position: "50% 72%" },
+    sections: [],
+    credits: [],
+    links: [{ label: "On Instagram", href: "https://www.instagram.com/another3hearts/p/DaiNW3BCotL/" }],
+    relatedPosts: [],
+    relatedNetwork: ["another-3-hearts-experience"],
+    events: [{ date: "2026-07", label: "Shadow Man: Another 3 Hearts Experience shares its short film in development" }],
+    page: false,
+    href: `${A3H_PAGE}#shadow-man`,
   },
   {
     slug: "the-jungle-animated",
@@ -704,14 +711,16 @@ export const network: NetworkEntity[] = [
       },
       {
         label: "Films and series",
-        items: [workItem("a-brave-new-philadelphia"), workItem("shadow-man"), workItem("the-jungle-animated")],
+        items: [
+          workItem("the-ninth-floor"),
+          workItem("a-brave-new-philadelphia"),
+          workItem("shadow-man"),
+          workItem("the-jungle-animated"),
+        ],
       },
       {
         label: "Scripts and slate",
-        items: [
-          workItem("the-ninth-floor"),
-          ...slate.filter((title) => title.branch === "slate").map((title) => slateItem(title.slug)),
-        ],
+        items: slate.filter((title) => title.branch === "slate").map((title) => slateItem(title.slug)),
       },
       {
         label: "Books",
@@ -741,6 +750,7 @@ export const network: NetworkEntity[] = [
     name: "Concrete Greens",
     tie: "Venture he leads",
     profile: { label: "Concrete Greens on LinkedIn", href: "https://www.linkedin.com/company/concrete-greens/" },
+    logo: { src: cgLogo, alt: "Concrete Greens logo: a seedling breaking through a slab of concrete", fit: "contain" },
     schemaType: "Organization",
   },
   {
@@ -934,6 +944,7 @@ export interface WorkCopy {
     title: string;
     lede: string;
     meta_description: string;
+    now_intro?: string;
     map_intro: string;
     in_progress_intro: string;
     completed_intro: string;
@@ -942,8 +953,8 @@ export interface WorkCopy {
     earlier_intro: string;
     timeline_intro: string;
   };
-  projects: Record<string, { card: string; meta_description?: string; lede?: string; blocks?: Record<string, string[]> }>;
-  entities: Record<string, { about: string; connection: string }>;
+  projects: Record<string, { card: string; line?: string; meta_description?: string; lede?: string; blocks?: Record<string, string[]> }>;
+  entities: Record<string, { about: string; connection: string; line?: string }>;
   studio: {
     meta_description: string;
     lede: string;
@@ -957,6 +968,25 @@ export interface WorkCopy {
 }
 
 export const copy = copyJson as WorkCopy;
+
+/** The short line under a title on a tile: the line when the copy has one, else the card. */
+export const projectLine = (slug: string) => copy.projects[slug]?.line ?? copy.projects[slug]?.card ?? "";
+
+/**
+ * Now: the work Harry is most focused on, first on /work/, in Anuj's order
+ * (2026-12-21). A project or an organization. Change the order here.
+ */
+export type NowItem = { type: "project"; slug: string } | { type: "entity"; slug: string };
+export const now: NowItem[] = [
+  { type: "project", slug: "elaines-garden" },
+  { type: "entity", slug: "concrete-greens" },
+  { type: "project", slug: "i-am-hungry-in-philadelphia" },
+  { type: "project", slug: "the-ninth-floor" },
+];
+
+/** Projects tied to an organization, for the works an organization's card names. */
+export const projectsOf = (entitySlug: string) =>
+  projects.filter((project) => project.relatedNetwork.includes(entitySlug) && project.state !== "ended");
 
 /* The sections of /work/, in order. Each project sits in exactly one. */
 export const inProgress = projects.filter((project) => project.state === "in-progress" && !project.shelf);

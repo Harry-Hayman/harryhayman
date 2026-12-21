@@ -12,6 +12,7 @@ import {
   A3H_PAGE,
   PERSON_ID,
   copy,
+  projectLine,
   entityBySlug,
   entityId,
   projectBySlug,
@@ -53,8 +54,8 @@ const instagram = { label: "@another3hearts on Instagram", href: "https://www.in
 
 const branches = [
   { href: "#documentaries", figure: String(2 + documentaries.length), label: "Documentaries" },
-  { href: "#films", figure: String(films.length + 1), label: "Films and series" },
-  { href: "#slate", figure: String(slateTitles.length + 1), label: "Scripts and slate" },
+  { href: "#films", figure: String(films.length + 2), label: "Films and series" },
+  { href: "#slate", figure: String(slateTitles.length), label: "Scripts and slate" },
   { href: "#books", figure: String(books.length), label: "Books" },
 ];
 
@@ -289,7 +290,49 @@ const facts = [
           <p class="meta max-w-md sm:text-right">{studio.films_intro}</p>
         </div>
 
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        <article id={ninthFloor.slug} class="card scroll-mt-24 overflow-hidden">
+          <div class="grid lg:grid-cols-12">
+            <div class="a3h-tile lg:col-span-5">
+              <span class="a3h-tile-kind" aria-hidden="true">{ninthFloor.kind} &middot; {ninthFloor.status}</span>
+              <span class="a3h-tile-title" aria-hidden="true">{ninthFloor.title}</span>
+              {projectLine(ninthFloor.slug) && <span class="a3h-tile-line">{projectLine(ninthFloor.slug)}</span>}
+            </div>
+            <div class="p-6 sm:p-8 lg:col-span-7">
+              <p class="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+                <StateDot state={ninthFloor.state} />
+                <span>{ninthFloor.kind}<span aria-hidden="true"> &middot; </span>{ninthFloor.status}</span>
+              </p>
+              <h3 class="heading-2 mt-2 text-[rgb(var(--text-primary))]">{ninthFloor.title}</h3>
+              <p class="mt-3 leading-relaxed text-[rgb(var(--text-secondary))]">{copy.projects[ninthFloor.slug]?.card}</p>
+              {
+                posts.length > 0 && (
+                  <div class="mt-6 border-t border-[rgb(var(--nav-border))] pt-4">
+                    <p class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+                      Harry's writing on it
+                    </p>
+                    <ul class="mt-3 grid gap-2.5">
+                      {posts.map((post) => (
+                        <li class="grid gap-0.5 sm:grid-cols-[7.5rem_1fr] sm:gap-3">
+                          <time datetime={post.data.pubDate.toISOString()} class="text-sm text-[rgb(var(--text-muted))]">
+                            {post.data.pubDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                          </time>
+                          <a
+                            href={postPath(post.slug)}
+                            class="font-medium text-[rgb(var(--text-primary))] underline decoration-[rgb(var(--rule-strong))] underline-offset-4 hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
+                          >
+                            {post.data.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              }
+            </div>
+          </div>
+        </article>
+
+        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           <ProjectCard project={films[0]!} index={0} />
           <PosterTile
             id={shadowMan.slug}
@@ -316,48 +359,7 @@ const facts = [
         <p class="meta max-w-md sm:text-right">{studio.scripts_intro}</p>
       </div>
 
-      <article id={ninthFloor.slug} class="card scroll-mt-24 overflow-hidden">
-        <div class="grid lg:grid-cols-12">
-          <div class="a3h-tile lg:col-span-5" aria-hidden="true">
-            <span class="a3h-tile-kind">{ninthFloor.kind}</span>
-            <span class="a3h-tile-title">{ninthFloor.title}</span>
-          </div>
-          <div class="p-6 sm:p-8 lg:col-span-7">
-            <p class="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
-              <StateDot state={ninthFloor.state} />
-              <span>{ninthFloor.kind}<span aria-hidden="true"> &middot; </span>{ninthFloor.status}</span>
-            </p>
-            <h3 class="heading-2 mt-2 text-[rgb(var(--text-primary))]">{ninthFloor.title}</h3>
-            <p class="mt-3 leading-relaxed text-[rgb(var(--text-secondary))]">{copy.projects[ninthFloor.slug]?.card}</p>
-            {
-              posts.length > 0 && (
-                <div class="mt-6 border-t border-[rgb(var(--nav-border))] pt-4">
-                  <p class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
-                    Harry's writing on it
-                  </p>
-                  <ul class="mt-3 grid gap-2.5">
-                    {posts.map((post) => (
-                      <li class="grid gap-0.5 sm:grid-cols-[7.5rem_1fr] sm:gap-3">
-                        <time datetime={post.data.pubDate.toISOString()} class="text-sm text-[rgb(var(--text-muted))]">
-                          {post.data.pubDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
-                        </time>
-                        <a
-                          href={postPath(post.slug)}
-                          class="font-medium text-[rgb(var(--text-primary))] underline decoration-[rgb(var(--rule-strong))] underline-offset-4 hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
-                        >
-                          {post.data.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            }
-          </div>
-        </div>
-      </article>
-
-      <h3 class="mt-12 flex items-baseline gap-3 font-sans text-sm font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-secondary))]">
+      <h3 class="flex items-baseline gap-3 font-sans text-sm font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-secondary))]">
         Announced titles, each with its poster
         <span class="index-num">{String(slateTitles.length).padStart(2, "0")}</span>
       </h3>
@@ -421,7 +423,7 @@ const facts = [
     color: rgb(var(--text-primary));
   }
 
-  /* The screenplay has no poster yet: its title, set like a title card. */
+  /* The film has no still yet: its title, set like a title card. */
   .a3h-tile {
     display: flex;
     min-height: 14rem;
@@ -450,5 +452,14 @@ const facts = [
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.02em;
+  }
+
+  /* The company's own line for the film, under its title. */
+  .a3h-tile-line {
+    margin-top: 0.5rem;
+    max-width: 24rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: rgb(var(--ink-panel-muted));
   }
 </style>

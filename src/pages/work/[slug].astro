@@ -262,6 +262,7 @@ const galleryCols = (count: number) =>
               decoding="async"
             />
           </div>
+          {cover.caption && <figcaption class="mt-3 text-sm text-[rgb(var(--text-muted))]">{cover.caption}</figcaption>}
         </figure>
       )
     }

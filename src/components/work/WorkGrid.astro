@@ -1,0 +1,250 @@
+---
+import WorkTile from "./WorkTile.astro";
+import {
+  A3H_PAGE,
+  completed,
+  copy,
+  documents,
+  earlier,
+  inProgress,
+  projectHref,
+  projectLine,
+  slate,
+  type WorkProject,
+} from "@data/work";
+
+/*
+ * Every piece of work as a picture tile, with a row of filters on top:
+ * all, in progress, completed, the film slate, talks and proposals, earlier.
+ * Without JavaScript every tile shows and the filters stay hidden. With it,
+ * a filter hides the other tiles, and /work/#completed (or any group name)
+ * opens the page on that group.
+ */
+const hub = copy.hub;
+
+const projectTile = (project: WorkProject, group: string) => ({
+  key: project.slug,
+  title: project.title,
+  kind: project.kind,
+  state: project.state,
+  status: project.status,
+  line: projectLine(project.slug),
+  image: project.cover,
+  look: "photo" as const,
+  href: projectHref(project),
+  /* Card-only work is reached by its anchor here; work with a page is reached at its page. */
+  id: project.page || project.href ? undefined : project.slug,
+  group,
+});
+
+const groups = [
+  { id: "in-progress", label: "In progress", note: hub.in_progress_intro, tiles: inProgress.map((p) => projectTile(p, "in-progress")) },
+  { id: "completed", label: "Completed", note: hub.completed_intro, tiles: completed.map((p) => projectTile(p, "completed")) },
+  {
+    id: "slate",
+    label: "Film slate",
+    note: hub.scripts_intro,
+    tiles: slate.map((title) => ({
+      key: `slate-${title.slug}`,
+      title: title.title,
+      kind: title.form,
+      state: "slate" as const,
+      status: "Not yet produced",
+      line: title.tagline,
+      image: title.poster,
+      look: "poster" as const,
+      href: `${A3H_PAGE}#${title.slug}`,
+      id: `slate-${title.slug}`,
+      group: "slate",
+    })),
+  },
+  { id: "documents", label: "Talks and proposals", note: hub.documents_intro, tiles: documents.map((p) => projectTile(p, "documents")) },
+  { id: "earlier", label: "Earlier", note: hub.earlier_intro, tiles: earlier.map((p) => projectTile(p, "earlier")) },
+].filter((group) => group.tiles.length > 0);
+
+const total = groups.reduce((sum, group) => sum + group.tiles.length, 0);
+const notes = Object.fromEntries(groups.map((group) => [group.id, group.note]));
+---
+
+<div class="wgrid-wrap" data-work-grid data-notes={JSON.stringify(notes)}>
+  {/* Anchors for each group, so /work/#completed and the like land here. */}
+  {groups.map((group) => <span id={group.id} class="wgrid-anchor" aria-hidden="true"></span>)}
+
+  <div class="wfilter" role="toolbar" aria-label="Show work by where it stands" data-filter-bar hidden>
+    <button type="button" class="wfilter-btn" data-filter="all" aria-pressed="true">
+      All <span class="wfilter-count">{total}</span>
+    </button>
+    {
+      groups.map((group) => (
+        <button type="button" class="wfilter-btn" data-filter={group.id} aria-pressed="false">
+          {group.label} <span class="wfilter-count">{group.tiles.length}</span>
+        </button>
+      ))
+    }
+  </div>
+  <p class="wfilter-note" data-filter-note aria-live="polite"></p>
+
+  <ul class="wgrid" aria-label="Harry Hayman's work">
+    {groups.flatMap((group) => group.tiles.map((tile) => <WorkTile {...tile} />))}
+  </ul>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-work-grid]");
+  if (root) {
+    const bar = root.querySelector<HTMLElement>("[data-filter-bar]")!;
+    const note = root.querySelector<HTMLElement>("[data-filter-note]")!;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+    const tiles = [...root.querySelectorAll<HTMLElement>(".wtile")];
+    const notes: Record<string, string> = JSON.parse(root.dataset.notes ?? "{}");
+    const ids = new Set(Object.keys(notes));
+
+    const apply = (filter: string) => {
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
+      for (const tile of tiles) tile.hidden = filter !== "all" && tile.dataset.group !== filter;
+      note.textContent = notes[filter] ?? "";
+    };
+
+    /* A hash naming a group opens that group; a hash naming one tile shows everything. */
+    const fromHash = () => {
+      const hash = decodeURIComponent(location.hash.slice(1));
+      if (ids.has(hash)) apply(hash);
+      else if (hash && root.querySelector(`[id="${CSS.escape(hash)}"].wtile`)) apply("all");
+    };
+
+    bar.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        const filter = button.dataset.filter ?? "all";
+        apply(filter);
+        history.replaceState(null, "", filter === "all" ? location.pathname : `#${filter}`);
+      });
+    }
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+  }
+</script>
+
+<style>
+  .wgrid-wrap {
+    position: relative;
+  }
+
+  .wgrid-anchor {
+    position: absolute;
+    top: -7rem;
+    left: 0;
+    width: 1px;
+    height: 1px;
+  }
+
+  .wfilter {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0 calc(-1 * var(--gutter));
+    overflow-x: auto;
+    padding: 0.25rem var(--gutter) 0.5rem;
+    scrollbar-width: none;
+  }
+
+  .wfilter[hidden] {
+    display: none;
+  }
+
+  .wfilter::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .wfilter {
+      flex-wrap: wrap;
+      margin: 0;
+      overflow: visible;
+      padding: 0;
+    }
+  }
+
+  .wfilter-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    border: 1px solid rgb(var(--nav-border));
+    border-radius: var(--r-pill);
+    background-color: rgb(var(--card-bg));
+    padding: 0.35rem 0.95rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(var(--text-secondary));
+    transition:
+      border-color var(--dur-1) var(--ease),
+      background-color var(--dur-1) var(--ease),
+      color var(--dur-1) var(--ease);
+  }
+
+  .wfilter-btn:hover {
+    border-color: rgb(var(--brand-400));
+    color: rgb(var(--accent));
+  }
+
+  .wfilter-btn:focus-visible {
+    outline: 3px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  .wfilter-btn[aria-pressed="true"] {
+    border-color: rgb(var(--ink-panel));
+    background-color: rgb(var(--ink-panel));
+    color: rgb(var(--ink-panel-text));
+  }
+
+  .wfilter-count {
+    min-width: 1.4rem;
+    border-radius: var(--r-pill);
+    background-color: rgb(var(--surface-sunken));
+    padding: 0.05rem 0.4rem;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: rgb(var(--text-muted));
+  }
+
+  .wfilter-btn[aria-pressed="true"] .wfilter-count {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: rgb(var(--ink-panel-text));
+  }
+
+  .wfilter-note {
+    min-height: 1.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    color: rgb(var(--text-muted));
+  }
+
+  .wfilter-note:empty {
+    min-height: 0;
+    margin-top: 0;
+  }
+
+  .wgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem;
+    margin-top: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .wgrid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .wgrid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+  }
+</style>

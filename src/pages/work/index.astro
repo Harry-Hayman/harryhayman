@@ -2,20 +2,17 @@
 export const prerender = true;
 
 import AppLayout from "@layouts/AppLayout.astro";
-import ProjectCard from "@components/work/ProjectCard.astro";
-import PosterTile from "@components/work/PosterTile.astro";
+import NowBand from "@components/work/NowBand.astro";
+import WorkGrid from "@components/work/WorkGrid.astro";
 import WorkMap from "@components/work/WorkMap.astro";
 import { absolute } from "../../lib/paths";
 import {
-  A3H_PAGE,
   PERSON_ID,
   completed,
   copy,
   documents,
-  earlier,
   entityId,
   inProgress,
-  map,
   network,
   projects,
   slate,
@@ -24,14 +21,12 @@ import {
 } from "@data/work";
 
 /*
- * The hub. It opens with the map of how Harry's work connects, then the work
- * itself by where it stands: in progress, completed, the film slate, the
- * documents and the earlier projects that are no longer active. Each list
- * keeps the order of src/data/work.ts, so the first project in progress
- * there is the lead card here.
+ * The hub, built to be scanned, not read: a short header with the numbers,
+ * then Now (the work Harry is most focused on, `now` in src/data/work.ts),
+ * then every piece of work as a picture tile with filters by where it
+ * stands, then the map of how it connects, then the milestones.
  */
 const hub = copy.hub;
-const [lead, ...restInProgress] = inProgress;
 
 const events = timeline();
 const years = [...new Set(events.map((event) => event.date.slice(0, 4)))];
@@ -48,12 +43,12 @@ const dayAndMonth = (date: string) => {
 };
 
 const jumps = [
-  { href: "#map", figure: String(map.length), label: "Areas of his work" },
   { href: "#in-progress", figure: String(inProgress.length), label: "In progress" },
   { href: "#completed", figure: String(completed.length), label: "Completed" },
-  { href: "#slate", figure: String(slate.length), label: "On the film slate" },
+  { href: "#slate", figure: String(slate.length), label: "Film titles" },
   { href: "#documents", figure: String(documents.length), label: "Talks and proposals" },
-  { href: "#timeline", figure: `${firstYear} to ${lastYear}`, label: "Timeline" },
+  { href: "#map", figure: String(network.length), label: "Organizations" },
+  { href: "#timeline", figure: `${firstYear} to ${lastYear}`, label: "Milestones" },
 ];
 
 /* ---- Structured data: the page, the work, the organizations ---- */
@@ -130,30 +125,30 @@ const breadcrumbSchema = {
   jsonLd={[pageSchema, projectList, networkList, ...entityNodes, breadcrumbSchema]}
 >
   <!-- Header -->
-  <section class="wrap pt-12 sm:pt-16">
-    <div class="grid gap-8 lg:grid-cols-12 lg:items-end">
+  <section class="wrap pt-10 sm:pt-14">
+    <div class="grid gap-6 lg:grid-cols-12 lg:items-end">
       <div class="lg:col-span-7">
         <p class="kicker">Work</p>
-        <h1 class="display-2 mt-5">{hub.title}</h1>
+        <h1 class="display-2 mt-4">{hub.title}</h1>
       </div>
       <div class="lg:col-span-5">
         <p class="lede">{hub.lede}</p>
       </div>
     </div>
 
-    <nav aria-label="On this page" class="mt-10 border-y border-[rgb(var(--nav-border))]">
-      <ul class="work-jumps grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+    <nav aria-label="On this page" class="mt-8 border-y border-[rgb(var(--nav-border))]">
+      <ul class="work-jumps grid grid-cols-3 lg:grid-cols-6">
         {
           jumps.map((jump) => (
             <li>
               <a
                 href={jump.href}
-                class="group block h-full px-1 py-4 transition-colors hover:bg-[rgb(var(--accent-soft))] sm:px-4"
+                class="group block h-full px-1 py-3.5 transition-colors hover:bg-[rgb(var(--accent-soft))] sm:px-4 sm:py-4"
               >
-                <span class="block font-serif text-2xl font-bold text-[rgb(var(--text-primary))]">
+                <span class="block font-serif text-xl font-bold text-[rgb(var(--text-primary))] sm:text-2xl">
                   {jump.figure}
                 </span>
-                <span class="mt-1 block text-sm font-medium text-[rgb(var(--text-muted))] transition-colors group-hover:text-[rgb(var(--accent))]">
+                <span class="mt-0.5 block text-xs font-medium text-[rgb(var(--text-muted))] transition-colors group-hover:text-[rgb(var(--accent))] sm:text-sm">
                   {jump.label}
                 </span>
               </a>
@@ -164,211 +159,110 @@ const breadcrumbSchema = {
     </nav>
   </section>
 
-  <!-- The map -->
-  <section
-    id="map"
-    class="mt-12 scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
-    aria-labelledby="map-heading"
-  >
-    <div class="wrap section">
-      <div class="section-head">
-        <div>
-          <p class="kicker">The map</p>
-          <h2 id="map-heading" class="heading-2 mt-3">How his work connects</h2>
-        </div>
-        <p class="meta max-w-md sm:text-right">{hub.map_intro}</p>
-      </div>
-      <WorkMap />
-    </div>
-  </section>
-
-  <!-- In progress -->
-  <section id="in-progress" class="wrap section-tight scroll-mt-20" aria-labelledby="in-progress-heading">
+  <!-- Now -->
+  <section id="now" class="wrap section-tight scroll-mt-20" aria-labelledby="now-heading">
     <div class="section-head">
       <div>
-        <p class="kicker">In progress</p>
-        <h2 id="in-progress-heading" class="heading-2 mt-3">What he is making now</h2>
+        <p class="kicker">Now</p>
+        <h2 id="now-heading" class="heading-2 mt-3">What he is working on</h2>
       </div>
-      <p class="meta max-w-md sm:text-right">{hub.in_progress_intro}</p>
+      {hub.now_intro && <p class="meta max-w-md sm:text-right">{hub.now_intro}</p>}
     </div>
-
-    {lead && <ProjectCard project={lead} variant="lead" index={0} />}
-
-    <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3 lg:gap-8">
-      {
-        restInProgress.map((project, index) => (
-          <div class="h-full" data-aos="fade-up" data-aos-delay={(index % 3) * 70}>
-            <ProjectCard project={project} index={index + 1} />
-          </div>
-        ))
-      }
-    </div>
+    <NowBand />
   </section>
 
-  <!-- Completed -->
-  <section id="completed" class="wrap section-tight scroll-mt-20" aria-labelledby="completed-heading">
-    <div class="section-head">
-      <div>
-        <p class="kicker">Completed</p>
-        <h2 id="completed-heading" class="heading-2 mt-3">Finished work</h2>
-      </div>
-      <p class="meta max-w-md sm:text-right">{hub.completed_intro}</p>
-    </div>
-
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-      {
-        completed.map((project, index) => (
-          <div class="h-full" data-aos="fade-up" data-aos-delay={(index % 3) * 70}>
-            <ProjectCard project={project} index={index} />
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- The film slate -->
+  <!-- All the work, by where it stands -->
   <section
-    id="slate"
+    id="all-work"
     class="scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
-    aria-labelledby="slate-heading"
+    aria-labelledby="all-work-heading"
+  >
+    <div class="wrap section-tight">
+      <div class="mb-6 sm:mb-8">
+        <p class="kicker">All work</p>
+        <h2 id="all-work-heading" class="heading-2 mt-3">Everything, by where it stands</h2>
+      </div>
+      <WorkGrid />
+    </div>
+  </section>
+
+  <!-- The map -->
+  <section id="map" class="wrap section-tight scroll-mt-20" aria-labelledby="map-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">The map</p>
+        <h2 id="map-heading" class="heading-2 mt-3">How it connects</h2>
+      </div>
+      <p class="meta max-w-md sm:text-right">{hub.map_intro}</p>
+    </div>
+    <WorkMap />
+  </section>
+
+  <!-- Milestones -->
+  <section
+    id="timeline"
+    class="scroll-mt-20 border-t border-[rgb(var(--nav-border))]"
+    aria-labelledby="timeline-heading"
   >
     <div class="wrap section-tight">
       <div class="section-head">
         <div>
-          <p class="kicker">Another 3 Hearts Experience</p>
-          <h2 id="slate-heading" class="heading-2 mt-3">Scripts and film slate</h2>
+          <p class="kicker">Timeline</p>
+          <h2 id="timeline-heading" class="heading-2 mt-3">
+            Milestones, {firstYear} to {lastYear}
+          </h2>
         </div>
-        <p class="meta max-w-md sm:text-right">{hub.scripts_intro}</p>
+        <p class="meta max-w-md sm:text-right">{hub.timeline_intro}</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-5">
+      <ol class="work-timeline">
         {
-          slate.map((title) => (
-            <PosterTile
-              id={`slate-${title.slug}`}
-              title={title.title}
-              kind={title.form}
-              state="slate"
-              status="Not yet produced"
-              tagline={title.tagline}
-              poster={title.poster}
-              links={[title.source]}
-            />
+          [...years].reverse().map((year) => (
+            <li class="grid gap-x-8 gap-y-2.5 border-t border-[rgb(var(--nav-border))] py-5 first:border-t-0 first:pt-0 md:grid-cols-[6rem_1fr]">
+              <h3 class="font-serif text-2xl font-bold leading-none text-[rgb(var(--accent))]">{year}</h3>
+              <ol class="grid gap-2.5">
+                {events
+                  .filter((event) => event.date.startsWith(year))
+                  .reverse()
+                  .map((event) => (
+                    <li class="grid grid-cols-[3.75rem_1fr] gap-x-3 text-[0.9375rem]">
+                      <time
+                        datetime={event.date}
+                        class="pt-px text-[0.8125rem] font-semibold tabular-nums text-[rgb(var(--text-muted))]"
+                      >
+                        {dayAndMonth(event.date)}
+                      </time>
+                      <p class="leading-snug text-[rgb(var(--text-primary))]">
+                        {event.link ? (
+                          <a
+                            href={event.link}
+                            class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 transition-colors hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
+                          >
+                            {event.label}
+                          </a>
+                        ) : (
+                          event.label
+                        )}
+                        {event.source && (
+                          <span class="block text-[0.8125rem] text-[rgb(var(--text-muted))]">
+                            {event.href ? (
+                              <a href={event.href} target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-[rgb(var(--accent))]">
+                                {event.source}
+                              </a>
+                            ) : (
+                              event.source
+                            )}
+                          </span>
+                        )}
+                      </p>
+                    </li>
+                  ))}
+              </ol>
+            </li>
           ))
         }
-      </div>
-
-      <p class="mt-8">
-        <a href={`${A3H_PAGE}#slate`} class="btn btn-secondary">
-          Everything at Another 3 Hearts Experience
-          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
-          </svg>
-        </a>
-      </p>
+      </ol>
     </div>
-  </section>
-
-  <!-- Documents -->
-  <section id="documents" class="wrap section-tight scroll-mt-20" aria-labelledby="documents-heading">
-    <div class="section-head">
-      <div>
-        <p class="kicker">Documents</p>
-        <h2 id="documents-heading" class="heading-2 mt-3">Talks and proposals</h2>
-      </div>
-      <p class="meta max-w-md sm:text-right">{hub.documents_intro}</p>
-    </div>
-
-    <div class="grid gap-6 sm:grid-cols-2 lg:gap-8">
-      {
-        documents.map((project, index) => (
-          <div class="h-full" data-aos="fade-up" data-aos-delay={(index % 3) * 70}>
-            <ProjectCard project={project} index={index} />
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Earlier projects -->
-  {
-    earlier.length > 0 && (
-      <section id="earlier" class="wrap section-tight scroll-mt-20" aria-labelledby="earlier-heading">
-        <div class="section-head">
-          <div>
-            <p class="kicker">Earlier projects</p>
-            <h2 id="earlier-heading" class="heading-2 mt-3">No longer active</h2>
-          </div>
-          <p class="meta max-w-md sm:text-right">{hub.earlier_intro}</p>
-        </div>
-
-        <div class="grid gap-6 lg:gap-8">
-          {earlier.map((project, index) => (
-            <ProjectCard project={project} variant="lead" index={index} />
-          ))}
-        </div>
-      </section>
-    )
-  }
-
-  <!-- Timeline -->
-  <section id="timeline" class="wrap section scroll-mt-20" aria-labelledby="timeline-heading">
-    <div class="section-head">
-      <div>
-        <p class="kicker">Milestones</p>
-        <h2 id="timeline-heading" class="heading-2 mt-3">
-          Timeline, {firstYear} to {lastYear}
-        </h2>
-      </div>
-      <p class="meta max-w-md sm:text-right">{hub.timeline_intro}</p>
-    </div>
-
-    <ol class="work-timeline">
-      {
-        years.map((year) => (
-          <li class="grid gap-x-8 gap-y-3 border-t border-[rgb(var(--nav-border))] py-7 first:border-t-0 first:pt-0 md:grid-cols-[7rem_1fr]">
-            <h3 class="font-serif text-3xl font-bold leading-none text-[rgb(var(--accent))]">{year}</h3>
-            <ol class="grid gap-4">
-              {events
-                .filter((event) => event.date.startsWith(year))
-                .map((event) => (
-                  <li class="grid grid-cols-[4.25rem_1fr] gap-x-4">
-                    <time
-                      datetime={event.date}
-                      class="pt-0.5 text-sm font-semibold tabular-nums text-[rgb(var(--text-muted))]"
-                    >
-                      {dayAndMonth(event.date)}
-                    </time>
-                    <p class="leading-relaxed text-[rgb(var(--text-primary))]">
-                      {event.link ? (
-                        <a
-                          href={event.link}
-                          class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 transition-colors hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
-                        >
-                          {event.label}
-                        </a>
-                      ) : (
-                        event.label
-                      )}
-                      {event.source && (
-                        <span class="block text-sm text-[rgb(var(--text-muted))]">
-                          {event.href ? (
-                            <a href={event.href} target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-[rgb(var(--accent))]">
-                              {event.source}
-                            </a>
-                          ) : (
-                            event.source
-                          )}
-                        </span>
-                      )}
-                    </p>
-                  </li>
-                ))}
-            </ol>
-          </li>
-        ))
-      }
-    </ol>
   </section>
 
   <!-- Call to action -->
