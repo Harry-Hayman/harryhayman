@@ -1,0 +1,304 @@
+---
+export const prerender = true;
+
+import AppLayout from "@layouts/AppLayout.astro";
+import NowBand from "@components/work/NowBand.astro";
+import WorkGrid from "@components/work/WorkGrid.astro";
+import WorkMap from "@components/work/WorkMap.astro";
+import { absolute } from "../../lib/paths";
+import {
+  PERSON_ID,
+  completed,
+  copy,
+  documents,
+  entityId,
+  inProgress,
+  network,
+  projects,
+  slate,
+  timeline,
+  workPath,
+} from "@data/work";
+
+/*
+ * The hub, built to be scanned, not read: a short header with the numbers,
+ * then Now (the work Harry is most focused on, `now` in src/data/work.ts),
+ * then every piece of work as a picture tile with filters by where it
+ * stands, then the map of how it connects, then the milestones.
+ */
+const hub = copy.hub;
+
+const events = timeline();
+const years = [...new Set(events.map((event) => event.date.slice(0, 4)))];
+const firstYear = years[0];
+const lastYear = years[years.length - 1];
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The part of a date the year heading does not already say: "20 Jun", "Jun" or nothing. */
+const dayAndMonth = (date: string) => {
+  const [, month, day] = date.split("-");
+  if (!month) return "";
+  const name = MONTHS[Number(month) - 1];
+  return day ? `${Number(day)} ${name}` : `${name}`;
+};
+
+const jumps = [
+  { href: "#in-progress", figure: String(inProgress.length), label: "In progress" },
+  { href: "#completed", figure: String(completed.length), label: "Completed" },
+  { href: "#slate", figure: String(slate.length), label: "Film titles" },
+  { href: "#documents", figure: String(documents.length), label: "Talks and proposals" },
+  { href: "#map", figure: String(network.length), label: "Organizations" },
+  { href: "#timeline", figure: `${firstYear} to ${lastYear}`, label: "Milestones" },
+];
+
+/* ---- Structured data: the page, the work, the organizations ---- */
+const url = absolute("/work/");
+
+const pageSchema = {
+  "@type": "CollectionPage",
+  "@id": `${url}#webpage`,
+  url,
+  name: hub.title,
+  description: hub.meta_description,
+  inLanguage: "en-US",
+  isPartOf: { "@id": "https://harryhayman.com/#website" },
+  about: { "@id": PERSON_ID },
+  breadcrumb: { "@id": `${url}#breadcrumb` },
+  mainEntity: { "@id": `${url}#projects` },
+  hasPart: { "@id": `${url}#network` },
+};
+
+const projectList = {
+  "@type": "ItemList",
+  "@id": `${url}#projects`,
+  name: "Work by Harry Hayman",
+  itemListElement: projects
+    .filter((project) => project.page)
+    .map((project, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: project.title,
+      url: absolute(workPath(project.slug)),
+    })),
+};
+
+const networkList = {
+  "@type": "ItemList",
+  "@id": `${url}#network`,
+  name: "Organizations, brands and platforms connected to Harry Hayman",
+  itemListElement: network.map((entity, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    item: { "@id": entityId(entity) },
+  })),
+};
+
+const entityNodes = network
+  .filter((entity) => entity.slug !== "gemini-strategic-consultants")
+  .map((entity) => ({
+    "@type": entity.schemaType,
+    "@id": entityId(entity),
+    name: entity.name,
+    description: copy.entities[entity.slug]?.about,
+    ...(entity.site ? { url: entity.site.href } : {}),
+    ...(entity.profile ? { sameAs: [entity.profile.href] } : {}),
+    ...(entity.page ? { subjectOf: { "@id": `${absolute(entity.page)}#webpage` } } : {}),
+    ...(entity.schemaTie === "founder" ? { founder: { "@id": PERSON_ID } } : {}),
+    ...(entity.schemaType === "CreativeWork" || entity.schemaType === "WebSite"
+      ? { creator: { "@id": PERSON_ID } }
+      : {}),
+  }));
+
+const breadcrumbSchema = {
+  "@type": "BreadcrumbList",
+  "@id": `${url}#breadcrumb`,
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: absolute("/") },
+    { "@type": "ListItem", position: 2, name: "Work" },
+  ],
+};
+---
+
+<AppLayout
+  title={`${hub.title}: Projects, Films, Ventures and Writing`}
+  description={hub.meta_description}
+  jsonLd={[pageSchema, projectList, networkList, ...entityNodes, breadcrumbSchema]}
+>
+  <!-- Header -->
+  <section class="wrap pt-10 sm:pt-14">
+    <div class="grid gap-6 lg:grid-cols-12 lg:items-end">
+      <div class="lg:col-span-7">
+        <p class="kicker">Work</p>
+        <h1 class="display-2 mt-4">{hub.title}</h1>
+      </div>
+      <div class="lg:col-span-5">
+        <p class="lede">{hub.lede}</p>
+      </div>
+    </div>
+
+    <nav aria-label="On this page" class="mt-8 border-y border-[rgb(var(--nav-border))]">
+      <ul class="work-jumps grid grid-cols-3 lg:grid-cols-6">
+        {
+          jumps.map((jump) => (
+            <li>
+              <a
+                href={jump.href}
+                class="group block h-full px-1 py-3.5 transition-colors hover:bg-[rgb(var(--accent-soft))] sm:px-4 sm:py-4"
+              >
+                <span class="block font-serif text-xl font-bold text-[rgb(var(--text-primary))] sm:text-2xl">
+                  {jump.figure}
+                </span>
+                <span class="mt-0.5 block text-xs font-medium text-[rgb(var(--text-muted))] transition-colors group-hover:text-[rgb(var(--accent))] sm:text-sm">
+                  {jump.label}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </section>
+
+  <!-- Now -->
+  <section id="now" class="wrap section-tight scroll-mt-20" aria-labelledby="now-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">Now</p>
+        <h2 id="now-heading" class="heading-2 mt-3">What he is working on</h2>
+      </div>
+      {hub.now_intro && <p class="meta max-w-md sm:text-right">{hub.now_intro}</p>}
+    </div>
+    <NowBand />
+  </section>
+
+  <!-- All the work, by where it stands -->
+  <section
+    id="all-work"
+    class="scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
+    aria-labelledby="all-work-heading"
+  >
+    <div class="wrap section-tight">
+      <div class="mb-6 sm:mb-8">
+        <p class="kicker">All work</p>
+        <h2 id="all-work-heading" class="heading-2 mt-3">Everything, by where it stands</h2>
+      </div>
+      <WorkGrid />
+    </div>
+  </section>
+
+  <!-- The map -->
+  <section id="map" class="wrap section-tight scroll-mt-20" aria-labelledby="map-heading">
+    <div class="section-head">
+      <div>
+        <p class="kicker">The map</p>
+        <h2 id="map-heading" class="heading-2 mt-3">How it connects</h2>
+      </div>
+      <p class="meta max-w-md sm:text-right">{hub.map_intro}</p>
+    </div>
+    <WorkMap />
+  </section>
+
+  <!-- Milestones -->
+  <section
+    id="timeline"
+    class="scroll-mt-20 border-t border-[rgb(var(--nav-border))]"
+    aria-labelledby="timeline-heading"
+  >
+    <div class="wrap section-tight">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Timeline</p>
+          <h2 id="timeline-heading" class="heading-2 mt-3">
+            Milestones, {firstYear} to {lastYear}
+          </h2>
+        </div>
+        <p class="meta max-w-md sm:text-right">{hub.timeline_intro}</p>
+      </div>
+
+      <ol class="work-timeline">
+        {
+          [...years].reverse().map((year) => (
+            <li class="grid gap-x-8 gap-y-2.5 border-t border-[rgb(var(--nav-border))] py-5 first:border-t-0 first:pt-0 md:grid-cols-[6rem_1fr]">
+              <h3 class="font-serif text-2xl font-bold leading-none text-[rgb(var(--accent))]">{year}</h3>
+              <ol class="grid gap-2.5">
+                {events
+                  .filter((event) => event.date.startsWith(year))
+                  .reverse()
+                  .map((event) => (
+                    <li class="grid grid-cols-[3.75rem_1fr] gap-x-3 text-[0.9375rem]">
+                      <time
+                        datetime={event.date}
+                        class="pt-px text-[0.8125rem] font-semibold tabular-nums text-[rgb(var(--text-muted))]"
+                      >
+                        {dayAndMonth(event.date)}
+                      </time>
+                      <p class="leading-snug text-[rgb(var(--text-primary))]">
+                        {event.link ? (
+                          <a
+                            href={event.link}
+                            class="underline decoration-[rgb(var(--rule-strong))] underline-offset-4 transition-colors hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
+                          >
+                            {event.label}
+                          </a>
+                        ) : (
+                          event.label
+                        )}
+                        {event.source && (
+                          <span class="block text-[0.8125rem] text-[rgb(var(--text-muted))]">
+                            {event.href ? (
+                              <a href={event.href} target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-[rgb(var(--accent))]">
+                                {event.source}
+                              </a>
+                            ) : (
+                              event.source
+                            )}
+                          </span>
+                        )}
+                      </p>
+                    </li>
+                  ))}
+              </ol>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Call to action -->
+  <section class="wrap pb-4" aria-labelledby="work-contact-heading">
+    <div class="panel-ink px-6 py-12 sm:px-12 sm:py-16">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="kicker justify-center">Collaborate</p>
+        <h2 id="work-contact-heading" class="heading-2 mt-4 text-white">
+          Work with Harry
+        </h2>
+        <p class="mt-4 text-[rgb(var(--ink-panel-muted))] sm:text-lg">
+          For a project, a partnership or a question about anything on this page.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="/contact/" class="btn btn-on-ink btn-lg">
+            Get in touch with Harry
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"></path>
+            </svg>
+          </a>
+          <a href="/blog/" class="btn btn-ghost-on-ink btn-lg">Read his blog</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</AppLayout>
+
+<style>
+  /* The jump links sit in a ruled grid: a line between neighbours at every width. */
+  .work-jumps > li {
+    border-top: 1px solid rgb(var(--nav-border));
+    border-left: 1px solid rgb(var(--nav-border));
+    margin-top: -1px;
+    margin-left: -1px;
+  }
+  .work-jumps {
+    overflow: hidden;
+  }
+</style>

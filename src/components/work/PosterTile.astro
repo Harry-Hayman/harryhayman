@@ -1,0 +1,120 @@
+---
+import { Image } from "astro:assets";
+import StateDot from "./StateDot.astro";
+import type { WorkImage, WorkState } from "@data/work";
+
+/*
+ * A film, documentary or script shown by its poster: the titles on the slate
+ * of Another 3 Hearts Experience, and works in development that have a
+ * poster but no page of their own. A title with no poster that can be shown
+ * gets its name set as the poster.
+ */
+interface Props {
+  id: string;
+  title: string;
+  /** What it is: Film, Documentary, Rock opera, Short film. */
+  kind: string;
+  state: WorkState;
+  status: string;
+  /** The line on the poster, shown in quotation marks. */
+  tagline?: string;
+  /** A sentence of copy, for works that have one. */
+  text?: string;
+  poster?: WorkImage;
+  links?: { label: string; href: string }[];
+  /** Heading level of the title. */
+  level?: 3 | 4;
+}
+
+const { id, title, kind, state, status, tagline, text, poster, links = [], level = 3 } = Astro.props;
+const Heading = level === 3 ? "h3" : "h4";
+---
+
+<article id={id} class="poster card flex h-full scroll-mt-24 flex-col overflow-hidden">
+  <div class="poster-frame relative aspect-square overflow-hidden">
+    {
+      poster ? (
+        <Image
+          src={poster.src}
+          alt={poster.alt}
+          class="absolute inset-0 h-full w-full object-contain"
+          widths={[320, 480, 640].filter((width) => width <= poster.src.width)}
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
+          format="webp"
+          quality={70}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <div class="poster-type" aria-hidden="true">
+          <span class="poster-type-kind">{kind}</span>
+          <span class="poster-type-title">{title}</span>
+        </div>
+      )
+    }
+  </div>
+
+  <div class="flex flex-1 flex-col p-4 sm:p-5">
+    <p class="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+      <StateDot state={state} />
+      <span>{kind}<span aria-hidden="true"> &middot; </span>{status}</span>
+    </p>
+    <Heading class="mt-2 font-serif text-lg font-bold leading-snug text-[rgb(var(--text-primary))]">
+      {title}
+    </Heading>
+    {tagline && <p class="mt-2 text-[0.875rem] italic leading-relaxed text-[rgb(var(--text-secondary))]">&ldquo;{tagline}&rdquo;</p>}
+    {text && <p class="mt-2 text-[0.9375rem] leading-relaxed text-[rgb(var(--text-secondary))]">{text}</p>}
+    {
+      links.length > 0 && (
+        <p class="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4">
+          {links.map((link) => (
+            <a href={link.href} target="_blank" rel="noopener" class="link-more text-[0.8125rem] [overflow-wrap:anywhere]">
+              {link.label}
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H9m8 0v8" />
+              </svg>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          ))}
+        </p>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .poster-frame {
+    background-color: rgb(var(--ink-panel));
+    border-bottom: 1px solid rgb(var(--nav-border));
+  }
+
+  /* A title with no poster that can be shown: its name, set like a title card. */
+  .poster-type {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1.25rem;
+    background-image: radial-gradient(28rem 16rem at 0% 0%, rgba(var(--brand-500), 0.35), transparent 60%),
+      radial-gradient(20rem 14rem at 100% 100%, rgba(var(--brand-400), 0.25), transparent 60%);
+    color: rgb(var(--ink-panel-text));
+  }
+
+  .poster-type-kind {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .poster-type-title {
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+</style>

@@ -1,0 +1,465 @@
+---
+export const prerender = true;
+
+import { getCollection } from "astro:content";
+import { Image, getImage } from "astro:assets";
+import AppLayout from "@layouts/AppLayout.astro";
+import ProjectCard from "@components/work/ProjectCard.astro";
+import PosterTile from "@components/work/PosterTile.astro";
+import StateDot from "@components/work/StateDot.astro";
+import { absolute, postPath } from "../../lib/paths";
+import {
+  A3H_PAGE,
+  PERSON_ID,
+  copy,
+  projectLine,
+  entityBySlug,
+  entityId,
+  projectBySlug,
+  slate,
+  workPath,
+  type WorkProject,
+} from "@data/work";
+
+/*
+ * The page for Another 3 Hearts Experience, Harry's production company, and
+ * everything on its slate, grouped the way the map groups it: documentaries,
+ * films and series, scripts and the slate, and books. Facts come from
+ * src/data/work.ts, words from work.copy.json -> studio.
+ */
+const studio = copy.studio;
+const company = entityBySlug("another-3-hearts-experience")!;
+const url = absolute(A3H_PAGE);
+
+const project = (slug: string): WorkProject => {
+  const found = projectBySlug(slug);
+  if (!found) throw new Error(`another-3-hearts-experience: no project "${slug}"`);
+  return found;
+};
+
+const iAmHungry = project("i-am-hungry-in-philadelphia");
+const films = [project("a-brave-new-philadelphia"), project("the-jungle-animated")];
+const shadowMan = project("shadow-man");
+const ninthFloor = project("the-ninth-floor");
+const books = [project("run-joe-run"), project("every-great-baseball-player")];
+const documentaries = slate.filter((title) => title.branch === "documentaries");
+const slateTitles = slate.filter((title) => title.branch === "slate");
+
+/* Harry's posts on The Ninth Floor, newest first. */
+const posts = (await getCollection("blog"))
+  .filter((post) => ninthFloor.relatedPosts.includes(post.slug))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const instagram = { label: "@another3hearts on Instagram", href: "https://www.instagram.com/another3hearts/" };
+
+const branches = [
+  { href: "#documentaries", figure: String(2 + documentaries.length), label: "Documentaries" },
+  { href: "#films", figure: String(films.length + 2), label: "Films and series" },
+  { href: "#slate", figure: String(slateTitles.length), label: "Scripts and slate" },
+  { href: "#books", figure: String(books.length), label: "Books" },
+];
+
+/* ---- Structured data ---- */
+const logo = company.logo!;
+const logoImage = await getImage({ src: logo.src, width: 600, format: "jpg", quality: 82 });
+const logoUrl = new URL(logoImage.src, Astro.site).href;
+const orgId = entityId(company);
+
+const posterUrls = await Promise.all(
+  slate.map(async (title) =>
+    title.poster
+      ? new URL((await getImage({ src: title.poster.src, width: Math.min(640, title.poster.src.width), format: "jpg", quality: 78 })).src, Astro.site).href
+      : undefined,
+  ),
+);
+
+const orgSchema = {
+  "@type": "Organization",
+  "@id": orgId,
+  name: company.name,
+  alternateName: "Another Three Hearts Experience",
+  url: company.site?.href,
+  logo: logoUrl,
+  description: studio.lede,
+  founder: { "@id": PERSON_ID },
+  location: { "@type": "Place", name: "Philadelphia, Pennsylvania" },
+  sameAs: [instagram.href],
+  subjectOf: { "@id": `${url}#webpage` },
+};
+
+const pageSchema = {
+  "@type": "WebPage",
+  "@id": `${url}#webpage`,
+  url,
+  name: `${company.name}: Films, Documentaries and Scripts | Harry Hayman`,
+  description: studio.meta_description,
+  inLanguage: "en-US",
+  isPartOf: { "@id": "https://harryhayman.com/#website" },
+  about: { "@id": orgId },
+  mainEntity: { "@id": `${url}#works` },
+  breadcrumb: { "@id": `${url}#breadcrumb` },
+  primaryImageOfPage: logoUrl,
+};
+
+const worksList = {
+  "@type": "ItemList",
+  "@id": `${url}#works`,
+  name: `Films, documentaries, scripts and books of ${company.name}`,
+  itemListElement: [
+    ...[iAmHungry, ...films, ...books].map((work) => ({ url: absolute(workPath(work.slug)), name: work.title })),
+    ...slate.map((title, index) => ({
+      item: {
+        "@type": title.form === "Film" || title.form === "Documentary" ? "Movie" : "CreativeWork",
+        "@id": `${url}#${title.slug}`,
+        name: title.title,
+        genre: title.form,
+        description: title.tagline,
+        creativeWorkStatus: "Announced, not yet produced",
+        ...(posterUrls[index] ? { image: posterUrls[index] } : {}),
+        ...(title.form === "Film" || title.form === "Documentary"
+          ? { productionCompany: { "@id": orgId } }
+          : { publisher: { "@id": orgId } }),
+      },
+    })),
+  ].map((entry, index) => ({ "@type": "ListItem", position: index + 1, ...entry })),
+};
+
+const breadcrumbSchema = {
+  "@type": "BreadcrumbList",
+  "@id": `${url}#breadcrumb`,
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: absolute("/") },
+    { "@type": "ListItem", position: 2, name: "Work", item: absolute("/work/") },
+    { "@type": "ListItem", position: 3, name: company.name },
+  ],
+};
+
+const facts = [
+  { label: "Founder", value: "Harry Hayman" },
+  { label: "Based in", value: "Philadelphia" },
+  { label: "Proceeds", value: "Local and national charities" },
+];
+---
+
+<AppLayout
+  title={`${company.name}: Films, Documentaries and Scripts | Harry Hayman`}
+  description={studio.meta_description}
+  jsonLd={[orgSchema, pageSchema, worksList, breadcrumbSchema]}
+  ogImage={{ src: logoImage.src, alt: logo.alt }}
+>
+  <article>
+    <!-- Header -->
+    <header class="wrap pt-8 sm:pt-12">
+      <nav aria-label="Breadcrumb" class="mb-8 text-sm text-[rgb(var(--text-muted))]">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li><a href="/" class="hover:text-[rgb(var(--accent))]">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/work/" class="hover:text-[rgb(var(--accent))]">Work</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-[rgb(var(--text-secondary))]">{company.name}</li>
+        </ol>
+      </nav>
+
+      <div class="grid gap-10 lg:grid-cols-12 lg:items-center">
+        <div class="lg:col-span-8">
+          <p class="chip chip-accent text-[0.75rem] uppercase tracking-[0.14em]">Production company</p>
+          <h1 class="display-2 mt-5 text-[rgb(var(--text-primary))]">{company.name}</h1>
+          <p class="lede mt-6 max-w-3xl">{studio.lede}</p>
+        </div>
+        <figure class="lg:col-span-4">
+          <Image
+            src={logo.src}
+            alt={logo.alt}
+            class="mx-auto w-48 rounded-[var(--r-lg)] shadow-[var(--shadow-2)] sm:w-60 lg:w-full lg:max-w-[18rem]"
+            widths={[240, 360, 540]}
+            sizes="(max-width: 1024px) 240px, 288px"
+            format="webp"
+            quality={74}
+            loading="eager"
+            decoding="async"
+          />
+        </figure>
+      </div>
+
+      <dl class="mt-10 grid border-y border-[rgb(var(--nav-border))] sm:grid-cols-3 sm:divide-x sm:divide-[rgb(var(--nav-border))]">
+        {
+          facts.map((fact, index) => (
+            <div class:list={["px-1 py-4 sm:px-5", index > 0 && "border-t border-[rgb(var(--nav-border))] sm:border-t-0"]}>
+              <dt class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+                {fact.label}
+              </dt>
+              <dd class="mt-1 font-medium text-[rgb(var(--text-primary))]">{fact.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <!-- The company -->
+    <section class="wrap section-tight" aria-labelledby="about-heading">
+      <div class="grid gap-x-10 gap-y-5 lg:grid-cols-12">
+        <h2 id="about-heading" class="heading-2 lg:col-span-4">The company</h2>
+        <div class="a3h-copy lg:col-span-8">
+          {studio.blocks.about.map((paragraph) => <p>{paragraph}</p>)}
+          <p class="flex flex-wrap gap-3 pt-2">
+            {
+              [company.site!, instagram].map((link) => (
+                <a href={link.href} target="_blank" rel="noopener" class="btn btn-secondary">
+                  {link.label}
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H9m8 0v8" />
+                  </svg>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              ))
+            }
+          </p>
+        </div>
+      </div>
+
+      <nav aria-label="Branches of the company's work" class="mt-12 border-y border-[rgb(var(--nav-border))]">
+        <ul class="grid grid-cols-2 lg:grid-cols-4">
+          {
+            branches.map((branch, index) => (
+              <li class:list={[index % 2 === 1 && "border-l border-[rgb(var(--nav-border))]", index > 1 && "border-t border-[rgb(var(--nav-border))] lg:border-t-0", index === 2 && "lg:border-l"]}>
+                <a href={branch.href} class="group block px-3 py-4 transition-colors hover:bg-[rgb(var(--accent-soft))] sm:px-5">
+                  <span class="block font-serif text-2xl font-bold text-[rgb(var(--text-primary))]">{branch.figure}</span>
+                  <span class="mt-1 block text-sm font-medium text-[rgb(var(--text-muted))] transition-colors group-hover:text-[rgb(var(--accent))]">
+                    {branch.label}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </section>
+
+    <!-- Documentaries -->
+    <section id="documentaries" class="wrap section-tight scroll-mt-20" aria-labelledby="documentaries-heading">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Branch 01</p>
+          <h2 id="documentaries-heading" class="heading-2 mt-3">Documentaries</h2>
+        </div>
+        <p class="meta max-w-md sm:text-right">{studio.documentaries_intro}</p>
+      </div>
+
+      <ProjectCard project={iAmHungry} variant="lead" index={0} />
+
+      <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:mt-8 lg:grid-cols-3 lg:gap-8">
+        <article id="next-documentary" class="panel-sunken flex scroll-mt-24 flex-col p-6">
+          <p class="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+            <StateDot state="in-progress" />
+            <span>Documentary<span aria-hidden="true"> &middot; </span>Concept stage</span>
+          </p>
+          <h3 class="mt-2 font-serif text-lg font-bold leading-snug text-[rgb(var(--text-primary))]">
+            The next documentary
+          </h3>
+          <p class="mt-2 text-[0.9375rem] leading-relaxed text-[rgb(var(--text-secondary))]">{studio.next_documentary}</p>
+        </article>
+        {
+          documentaries.map((title) => (
+            <PosterTile
+              id={title.slug}
+              title={title.title}
+              kind={title.form}
+              state="slate"
+              status="Not yet produced"
+              tagline={title.tagline}
+              poster={title.poster}
+              links={[title.source]}
+            />
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Films and series -->
+    <section
+      id="films"
+      class="scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
+      aria-labelledby="films-heading"
+    >
+      <div class="wrap section-tight">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Branch 02</p>
+            <h2 id="films-heading" class="heading-2 mt-3">Films and series</h2>
+          </div>
+          <p class="meta max-w-md sm:text-right">{studio.films_intro}</p>
+        </div>
+
+        <article id={ninthFloor.slug} class="card scroll-mt-24 overflow-hidden">
+          <div class="grid lg:grid-cols-12">
+            <div class="a3h-tile lg:col-span-5">
+              <span class="a3h-tile-kind" aria-hidden="true">{ninthFloor.kind} &middot; {ninthFloor.status}</span>
+              <span class="a3h-tile-title" aria-hidden="true">{ninthFloor.title}</span>
+              {projectLine(ninthFloor.slug) && <span class="a3h-tile-line">{projectLine(ninthFloor.slug)}</span>}
+            </div>
+            <div class="p-6 sm:p-8 lg:col-span-7">
+              <p class="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+                <StateDot state={ninthFloor.state} />
+                <span>{ninthFloor.kind}<span aria-hidden="true"> &middot; </span>{ninthFloor.status}</span>
+              </p>
+              <h3 class="heading-2 mt-2 text-[rgb(var(--text-primary))]">{ninthFloor.title}</h3>
+              <p class="mt-3 leading-relaxed text-[rgb(var(--text-secondary))]">{copy.projects[ninthFloor.slug]?.card}</p>
+              {
+                posts.length > 0 && (
+                  <div class="mt-6 border-t border-[rgb(var(--nav-border))] pt-4">
+                    <p class="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-muted))]">
+                      Harry's writing on it
+                    </p>
+                    <ul class="mt-3 grid gap-2.5">
+                      {posts.map((post) => (
+                        <li class="grid gap-0.5 sm:grid-cols-[7.5rem_1fr] sm:gap-3">
+                          <time datetime={post.data.pubDate.toISOString()} class="text-sm text-[rgb(var(--text-muted))]">
+                            {post.data.pubDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                          </time>
+                          <a
+                            href={postPath(post.slug)}
+                            class="font-medium text-[rgb(var(--text-primary))] underline decoration-[rgb(var(--rule-strong))] underline-offset-4 hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent))]"
+                          >
+                            {post.data.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              }
+            </div>
+          </div>
+        </article>
+
+        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+          <ProjectCard project={films[0]!} index={0} />
+          <PosterTile
+            id={shadowMan.slug}
+            title={shadowMan.title}
+            kind={shadowMan.kind}
+            state={shadowMan.state}
+            status={shadowMan.status}
+            text={copy.projects[shadowMan.slug]?.card}
+            poster={shadowMan.cover}
+            links={shadowMan.links}
+          />
+          <ProjectCard project={films[1]!} index={2} />
+        </div>
+      </div>
+    </section>
+
+    <!-- Scripts and the slate -->
+    <section id="slate" class="wrap section-tight scroll-mt-20" aria-labelledby="slate-heading">
+      <div class="section-head">
+        <div>
+          <p class="kicker">Branch 03</p>
+          <h2 id="slate-heading" class="heading-2 mt-3">Scripts and the film slate</h2>
+        </div>
+        <p class="meta max-w-md sm:text-right">{studio.scripts_intro}</p>
+      </div>
+
+      <h3 class="flex items-baseline gap-3 font-sans text-sm font-semibold uppercase tracking-[0.14em] text-[rgb(var(--text-secondary))]">
+        Announced titles, each with its poster
+        <span class="index-num">{String(slateTitles.length).padStart(2, "0")}</span>
+      </h3>
+      <div class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+        {
+          slateTitles.map((title) => (
+            <PosterTile
+              id={title.slug}
+              title={title.title}
+              kind={title.form}
+              state="slate"
+              status="Not yet produced"
+              tagline={title.tagline}
+              poster={title.poster}
+              links={[title.source]}
+              level={4}
+            />
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Books -->
+    <section
+      id="books"
+      class="scroll-mt-20 border-y border-[rgb(var(--nav-border))] bg-[rgb(var(--surface-sunken))]"
+      aria-labelledby="books-heading"
+    >
+      <div class="wrap section-tight">
+        <div class="section-head">
+          <div>
+            <p class="kicker">Branch 04</p>
+            <h2 id="books-heading" class="heading-2 mt-3">Books</h2>
+          </div>
+          <p class="meta max-w-md sm:text-right">{studio.books_intro}</p>
+        </div>
+
+        <div class="grid gap-6 sm:grid-cols-2 lg:gap-8">
+          {books.map((book, index) => <ProjectCard project={book} index={index} />)}
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap mt-12 flex flex-wrap justify-center gap-3 pb-4">
+      <a href="/work/#map" class="btn btn-secondary">All of Harry's work</a>
+      <a href="/contact/" class="btn btn-primary">Get in touch with Harry</a>
+    </div>
+  </article>
+</AppLayout>
+
+<style>
+  .a3h-copy {
+    display: grid;
+    gap: 1.1rem;
+    max-width: 44rem;
+  }
+
+  .a3h-copy > p:not(.flex) {
+    font-size: 1.0625rem;
+    line-height: 1.8;
+    color: rgb(var(--text-primary));
+  }
+
+  /* The film has no still yet: its title, set like a title card. */
+  .a3h-tile {
+    display: flex;
+    min-height: 14rem;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1.75rem;
+    background-color: rgb(var(--ink-panel));
+    background-image: radial-gradient(34rem 18rem at 0% 0%, rgba(var(--brand-500), 0.35), transparent 60%),
+      radial-gradient(24rem 16rem at 100% 100%, rgba(var(--brand-400), 0.25), transparent 60%);
+    color: rgb(var(--ink-panel-text));
+  }
+
+  .a3h-tile-kind {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .a3h-tile-title {
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  /* The company's own line for the film, under its title. */
+  .a3h-tile-line {
+    margin-top: 0.5rem;
+    max-width: 24rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: rgb(var(--ink-panel-muted));
+  }
+</style>

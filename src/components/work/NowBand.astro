@@ -1,0 +1,548 @@
+---
+import { Image } from "astro:assets";
+import StateDot from "./StateDot.astro";
+import {
+  copy,
+  entityBySlug,
+  entityHref,
+  now,
+  projectBySlug,
+  projectHref,
+  projectLine,
+  projectsOf,
+  type WorkImage,
+  type WorkLink,
+  type WorkState,
+} from "@data/work";
+
+/*
+ * Now: the work Harry is most focused on, first on the page. The first item
+ * is the large card; the rest sit beside it as smaller cards. The order is
+ * `now` in src/data/work.ts. An item is a project or an organization; an
+ * organization's card also names the works tied to it.
+ */
+interface NowCard {
+  key: string;
+  title: string;
+  kind: string;
+  state: WorkState;
+  status: string;
+  line: string;
+  image?: WorkImage;
+  href: string;
+  cta: string;
+  outbound?: WorkLink;
+  works: { label: string; href: string }[];
+}
+
+const nowSlugs = new Set(now.map((item) => item.slug));
+
+const cards: NowCard[] = now.map((item) => {
+  if (item.type === "project") {
+    const project = projectBySlug(item.slug);
+    if (!project) throw new Error(`NowBand: no project "${item.slug}"`);
+    return {
+      key: project.slug,
+      title: project.title,
+      kind: project.kind,
+      state: project.state,
+      status: project.status,
+      line: projectLine(project.slug),
+      image: project.cover,
+      href: projectHref(project),
+      cta: project.page ? "See the project" : "Read more",
+      works: [],
+    };
+  }
+  const entity = entityBySlug(item.slug);
+  if (!entity) throw new Error(`NowBand: no organization "${item.slug}"`);
+  const text = copy.entities[entity.slug];
+  return {
+    key: entity.slug,
+    title: entity.name,
+    kind: entity.tie,
+    state: "in-progress",
+    status: "Ongoing",
+    line: text?.line ?? text?.about ?? "",
+    image: entity.logo,
+    href: entityHref(entity),
+    cta: "See it on the map",
+    outbound: entity.site ?? entity.profile,
+    works: projectsOf(entity.slug)
+      .filter((project) => !nowSlugs.has(project.slug))
+      .slice(0, 3)
+      .map((project) => ({ label: project.title, href: projectHref(project) })),
+  };
+});
+
+const [feature, ...side] = cards;
+const arrow = "M5 12h14m-6-6 6 6-6 6";
+const outArrow = "M7 17 17 7m0 0H9m8 0v8";
+---
+
+<div class="now-grid">
+  {
+    feature && (
+      <article class="now-feature group">
+        <div class="now-feature-media">
+          {feature.image && (
+            <Image
+              src={feature.image.src}
+              alt={feature.image.alt}
+              style={feature.image.position ? `object-position: ${feature.image.position}` : undefined}
+              class="now-feature-img"
+              widths={[640, 960, 1280, 1600].filter((width) => width <= feature.image!.src.width)}
+              sizes="(max-width: 1024px) 100vw, 720px"
+              format="webp"
+              quality={70}
+              loading="eager"
+              fetchpriority="high"
+            />
+          )}
+        </div>
+        <div class="now-feature-body">
+          <p class="now-status now-status-on-image">
+            <StateDot state={feature.state} />
+            {feature.kind}
+            <span aria-hidden="true">&middot;</span>
+            {feature.status}
+          </p>
+          <h3 class="now-feature-title">
+            <a href={feature.href} class="now-stretch">
+              {feature.title}
+            </a>
+          </h3>
+          <p class="now-feature-line">{feature.line}</p>
+          <span class="now-cta now-cta-on-image" aria-hidden="true">
+            {feature.cta}
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d={arrow} />
+            </svg>
+          </span>
+        </div>
+      </article>
+    )
+  }
+
+  <div class="now-side">
+    {
+      side.map((card) => (
+        <article class="now-card group">
+          <div class:list={["now-thumb", card.image?.fit === "contain" && "now-thumb-contain", !card.image && "now-thumb-type"]}>
+            {card.image ? (
+              <Image
+                src={card.image.src}
+                alt={card.image.alt}
+                style={card.image.position ? `object-position: ${card.image.position}` : undefined}
+                class:list={["now-thumb-img", card.image.fit === "contain" ? "object-contain p-2" : "object-cover"]}
+                widths={[240, 360, 480].filter((width) => width <= card.image!.src.width)}
+                sizes="(max-width: 640px) 40vw, 200px"
+                format="webp"
+                quality={70}
+                loading="eager"
+              />
+            ) : (
+              <span class="now-thumb-title" aria-hidden="true">
+                {card.title}
+              </span>
+            )}
+          </div>
+          <div class="now-card-body">
+            <p class="now-status">
+              <StateDot state={card.state} />
+              <span>
+                {card.kind}
+                <span aria-hidden="true"> &middot; </span>
+                {card.status}
+              </span>
+            </p>
+            <h3 class="now-card-title">
+              <a href={card.href} class="now-stretch">
+                {card.title}
+              </a>
+            </h3>
+            <p class="now-card-line">{card.line}</p>
+            {card.works.length > 0 && (
+              <p class="now-works">
+                <span class="now-works-label">Related work:</span>{" "}
+                {card.works.map((work, index) => (
+                  <>
+                    {index > 0 && <span aria-hidden="true"> &middot; </span>}
+                    <a href={work.href} class="now-work">
+                      {work.label}
+                    </a>
+                  </>
+                ))}
+              </p>
+            )}
+            {card.outbound && (
+              <p class="now-works">
+                <a href={card.outbound.href} target="_blank" rel="noopener" class="now-work now-work-out">
+                  {card.outbound.label}
+                  <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d={outArrow} />
+                  </svg>
+                  <span class="sr-only">(opens in a new tab)</span>
+                </a>
+              </p>
+            )}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .now-grid {
+    display: grid;
+    gap: 1rem;
+  }
+
+  @media (min-width: 1024px) {
+    .now-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 1.5rem;
+    }
+  }
+
+  /* One link covers each card; the smaller links inside sit above it. */
+  .now-stretch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+
+  .now-stretch:focus-visible {
+    outline: none;
+  }
+
+  .now-stretch:focus-visible::after {
+    outline: 3px solid rgb(var(--accent));
+    outline-offset: 3px;
+  }
+
+  /* ---- The large card ---- */
+  .now-feature {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgb(var(--nav-border));
+    border-radius: var(--r-xl);
+    background-color: rgb(var(--card-bg));
+    box-shadow: var(--shadow-2);
+    transition:
+      box-shadow var(--dur-2) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+
+  .now-feature:hover {
+    box-shadow: var(--shadow-3);
+    transform: translateY(-2px);
+  }
+
+  .now-feature-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background-color: rgb(var(--ink-panel));
+  }
+
+  .now-feature-img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    transition: transform 900ms var(--ease);
+  }
+
+  .now-feature:hover .now-feature-img {
+    transform: scale(1.03);
+  }
+
+  .now-feature-body {
+    padding: 1.25rem 1.25rem 1.4rem;
+  }
+
+  .now-feature-title {
+    margin-top: 0.5rem;
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: rgb(var(--text-primary));
+  }
+
+  .now-feature-line {
+    margin-top: 0.6rem;
+    max-width: 34rem;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: rgb(var(--text-secondary));
+  }
+
+  .now-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: rgb(var(--accent));
+  }
+
+  .now-cta svg {
+    transition: transform var(--dur-1) var(--ease);
+  }
+
+  .now-feature:hover .now-cta svg {
+    transform: translateX(3px);
+  }
+
+  /* On a wide screen the words sit on the picture, over a dark fade. */
+  @media (min-width: 1024px) {
+    .now-feature {
+      min-height: 34rem;
+      justify-content: flex-end;
+      border-color: transparent;
+    }
+
+    .now-feature-media {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+    }
+
+    .now-feature-media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(7, 18, 30, 0.92) 0%, rgba(7, 18, 30, 0.6) 34%, rgba(7, 18, 30, 0) 62%);
+    }
+
+    .now-feature-body {
+      position: relative;
+      padding: 2rem 2.25rem 2.25rem;
+    }
+
+    .now-feature-title,
+    .now-feature-line {
+      color: #fff;
+    }
+
+    .now-feature-line {
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    .now-status.now-status-on-image {
+      display: inline-flex;
+      width: fit-content;
+      max-width: 100%;
+      align-self: flex-start;
+      align-items: center;
+      border-radius: var(--r-pill);
+      background-color: rgba(255, 255, 255, 0.94);
+      padding: 0.3rem 0.75rem 0.3rem 0.6rem;
+      color: rgb(15, 23, 42);
+    }
+
+    .now-cta-on-image {
+      color: #fff;
+    }
+  }
+
+  /* ---- The smaller cards ---- */
+  .now-side {
+    display: grid;
+    gap: 1rem;
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .now-side {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .now-card {
+      flex-direction: column;
+    }
+
+    .now-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .now-side {
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  .now-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgb(var(--nav-border));
+    border-radius: var(--r-lg);
+    background-color: rgb(var(--card-bg));
+    box-shadow: var(--shadow-1);
+    transition:
+      border-color var(--dur-2) var(--ease),
+      box-shadow var(--dur-2) var(--ease),
+      transform var(--dur-2) var(--ease);
+  }
+
+  .now-card:hover {
+    border-color: rgb(var(--brand-400));
+    box-shadow: var(--shadow-3);
+    transform: translateY(-2px);
+  }
+
+  .now-thumb {
+    position: relative;
+    flex: none;
+    width: 7.5rem;
+    overflow: hidden;
+    background-color: rgb(var(--ink-panel));
+  }
+
+  @media (min-width: 400px) {
+    .now-thumb {
+      width: 8.75rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .now-thumb {
+      width: 10.5rem;
+    }
+  }
+
+  .now-thumb-contain {
+    background-color: #fff;
+  }
+
+  .now-thumb-img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+  }
+
+  /* A film with no still yet: its name, set like a title card. */
+  .now-thumb-type {
+    display: flex;
+    align-items: flex-end;
+    padding: 0.85rem;
+    background-image: radial-gradient(14rem 9rem at 0% 0%, rgba(var(--brand-500), 0.42), transparent 62%),
+      radial-gradient(12rem 8rem at 100% 100%, rgba(var(--brand-400), 0.26), transparent 60%);
+  }
+
+  .now-thumb-title {
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: #fff;
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .now-thumb-type {
+      min-height: 9rem;
+    }
+
+    .now-thumb-title {
+      font-size: 1.5rem;
+    }
+  }
+
+  .now-card-body {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.9rem 1rem 1rem;
+  }
+
+  @media (min-width: 1024px) {
+    .now-card-body {
+      padding: 1rem 1.25rem;
+    }
+  }
+
+  .now-status {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgb(var(--text-muted));
+  }
+
+  .now-card-title {
+    margin-top: 0.35rem;
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: rgb(var(--text-primary));
+  }
+
+  .now-card:hover .now-card-title {
+    color: rgb(var(--accent));
+  }
+
+  .now-card-line {
+    margin-top: 0.3rem;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: rgb(var(--text-secondary));
+  }
+
+  .now-works {
+    position: relative;
+    z-index: 2;
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: rgb(var(--text-muted));
+  }
+
+  .now-works-label {
+    font-weight: 600;
+  }
+
+  .now-work {
+    font-weight: 500;
+    color: rgb(var(--text-secondary));
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--rule-strong));
+    text-underline-offset: 3px;
+    transition: color var(--dur-1) var(--ease);
+  }
+
+  .now-work:hover {
+    color: rgb(var(--accent));
+    text-decoration-color: rgb(var(--accent));
+  }
+
+  .now-work-out {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+</style>

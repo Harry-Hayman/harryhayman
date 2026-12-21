@@ -1,0 +1,131 @@
+---
+import StateDot from "./StateDot.astro";
+import { STATE_LABEL, type Branch } from "@data/work";
+
+/* The branches that grow from one node of the map: a label, a count and its works as small pills. */
+interface Props {
+  branches: Branch[];
+  /** Lay the branches side by side on wide screens (the production company). */
+  wide?: boolean;
+}
+
+const { branches, wide = false } = Astro.props;
+---
+
+<div class:list={["map-branches", wide && "map-branches-wide"]}>
+  {
+    branches.map((branch) => (
+      <div class="map-branch">
+        <p class="map-branch-label">
+          {branch.label}
+          <span class="map-branch-count">{branch.items.length}</span>
+        </p>
+        <ul class="map-items">
+          {branch.items.map((item) => (
+            <li>
+              {item.href ? (
+                <a
+                  href={item.href}
+                  class="map-item map-item-link"
+                  {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
+                >
+                  <StateDot state={item.state} />
+                  <span>{item.label}</span>
+                  {item.external && <span class="sr-only"> (opens in a new tab)</span>}
+                  <span class="sr-only">, {STATE_LABEL[item.state].toLowerCase()}</span>
+                </a>
+              ) : (
+                <span class="map-item">
+                  <StateDot state={item.state} />
+                  <span>{item.label}</span>
+                  <span class="sr-only">, {STATE_LABEL[item.state].toLowerCase()}</span>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .map-branches {
+    display: grid;
+    gap: 1rem;
+    margin-top: 0.875rem;
+  }
+
+  @media (min-width: 640px) {
+    .map-branches-wide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .map-branches-wide {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Each branch is a twig off the node: a thin line, its name, and its works as small pills. */
+  .map-branch {
+    border-left: 2px solid rgb(var(--rule-strong));
+    padding-left: 0.75rem;
+  }
+
+  .map-branch-label {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--text-secondary));
+  }
+
+  .map-branch-count {
+    border-radius: var(--r-pill);
+    background-color: rgb(var(--surface-sunken));
+    padding: 0 0.4rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--text-muted));
+  }
+
+  .map-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+
+  .map-item {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid rgb(var(--nav-border));
+    border-radius: var(--r-pill);
+    background-color: rgb(var(--card-bg));
+    padding: 0.2rem 0.6rem 0.2rem 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: rgb(var(--text-primary));
+  }
+
+  .map-item-link {
+    transition:
+      border-color var(--dur-1) var(--ease),
+      color var(--dur-1) var(--ease),
+      background-color var(--dur-1) var(--ease);
+  }
+
+  .map-item-link:hover {
+    border-color: rgb(var(--brand-400));
+    background-color: rgb(var(--accent-soft));
+    color: rgb(var(--accent));
+  }
+</style>

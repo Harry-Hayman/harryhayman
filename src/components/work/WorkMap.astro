@@ -1,0 +1,485 @@
+---
+import StateDot from "./StateDot.astro";
+import MapBranches from "./MapBranches.astro";
+import { STATE_LABEL, copy, entityBySlug, map, type WorkState } from "@data/work";
+
+/*
+ * The map of Harry's work: Harry, the areas of his work, the organizations in
+ * each area, and the branches of work that grow from them. A tree that reads
+ * top to bottom on a phone and fans out into a grid on a wide screen.
+ */
+const areas = map.map((area) => ({
+  ...area,
+  nodes: area.entities.map((slug) => {
+    const entity = entityBySlug(slug);
+    if (!entity) throw new Error(`WorkMap: no organization "${slug}" in work.ts`);
+    return entity;
+  }),
+}));
+
+const legend: WorkState[] = ["in-progress", "completed", "slate", "ended"];
+---
+
+<div class="wmap">
+  <div class="wmap-root">
+    <span class="wmap-root-name">Harry Hayman</span>
+    <span class="wmap-root-sub">Philadelphia</span>
+  </div>
+
+  <ol class="wmap-areas">
+    {
+      areas.map((area, areaIndex) => (
+        <li class="wmap-area" id={area.slug}>
+          <details class="wmap-fold" open data-map-fold>
+          <summary class="wmap-area-name">
+            <h3 class="wmap-area-title">
+              <span class="index-num">{String(areaIndex + 1).padStart(2, "0")}</span>
+              {area.name}
+            </h3>
+            <span class="wmap-area-count">
+              {area.nodes.length} {area.nodes.length === 1 ? "organization" : "organizations"}
+            </span>
+          </summary>
+
+          <div class="wmap-nodes">
+            {area.nodes.map((entity) => {
+              const text = copy.entities[entity.slug];
+              const outbound = entity.site ?? entity.profile;
+              const wide = (entity.branches?.length ?? 0) > 2;
+              return (
+                <article
+                  id={entity.slug}
+                  class:list={["wmap-node panel", wide && "wmap-node-wide", entity.state === "ended" && "wmap-node-ended"]}
+                >
+                  <p class="wmap-tie">
+                    {entity.tie}
+                    {entity.state === "ended" && (
+                      <span class="wmap-ended">
+                        <StateDot state="ended" /> {STATE_LABEL.ended}
+                      </span>
+                    )}
+                  </p>
+                  <h4 class="wmap-name">
+                    {entity.page ? (
+                      <a href={entity.page}>{entity.name}</a>
+                    ) : outbound ? (
+                      <a href={outbound.href} target="_blank" rel="noopener">
+                        {entity.name}
+                        <svg class="wmap-out" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H9m8 0v8" />
+                        </svg>
+                        <span class="sr-only"> ({outbound.label}, opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      entity.name
+                    )}
+                  </h4>
+
+                  {entity.branches && <MapBranches branches={entity.branches} wide={wide} />}
+
+                  {text && (
+                    <details class="wmap-about">
+                      <summary>About</summary>
+                      <p>{text.about}</p>
+                      <p class="wmap-connection">{text.connection}</p>
+                    </details>
+                  )}
+
+                  {entity.page && outbound && (
+                    <p class="wmap-links">
+                      <a href={outbound.href} target="_blank" rel="noopener" class="wmap-site">
+                        {outbound.label}
+                        <svg class="wmap-out" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7m0 0H9m8 0v8" />
+                        </svg>
+                        <span class="sr-only">(opens in a new tab)</span>
+                      </a>
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+
+            {area.branches && (
+              <div class="wmap-node wmap-node-works">
+                <p class="wmap-tie">Harry's own work</p>
+                <MapBranches branches={area.branches} />
+              </div>
+            )}
+          </div>
+          </details>
+        </li>
+      ))
+    }
+  </ol>
+
+  <ul class="wmap-legend" aria-label="Key">
+    {
+      legend.map((state) => (
+        <li>
+          <StateDot state={state} />
+          {STATE_LABEL[state]}
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<script>
+  /*
+   * On a phone the areas start folded, the first one open; tap an area to
+   * open it. A link to an organization (/work/#concrete-greens) opens the
+   * area that holds it, on any screen.
+   */
+  const folds = [...document.querySelectorAll<HTMLDetailsElement>("[data-map-fold]")];
+  const target = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    return id ? document.getElementById(id) : null;
+  };
+  if (window.matchMedia("(max-width: 767px)").matches) {
+    const el = target();
+    folds.forEach((fold, index) => {
+      if (index > 0 && !(el && fold.contains(el))) fold.open = false;
+    });
+  }
+  window.addEventListener("hashchange", () => {
+    const el = target();
+    const fold = el?.closest<HTMLDetailsElement>("[data-map-fold]");
+    if (el && fold && !fold.open) {
+      fold.open = true;
+      el.scrollIntoView();
+    }
+  });
+</script>
+
+<style>
+  .wmap {
+    --stem: rgb(var(--rule-strong));
+    --area-top: 1.5rem;
+    --area-mid: 0.8rem;
+    --indent: 1.25rem;
+    --reach: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .wmap {
+      --indent: 1.75rem;
+      --reach: 2rem;
+    }
+  }
+
+  /* Harry, at the top of the tree. */
+  .wmap-root {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    border-radius: var(--r-lg);
+    background-color: rgb(var(--ink-panel));
+    padding: 0.9rem 1.35rem;
+    color: rgb(var(--ink-panel-text));
+    box-shadow: var(--shadow-2);
+  }
+
+  .wmap-root-name {
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .wmap-root-sub {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(var(--ink-panel-muted));
+  }
+
+  /* The stem runs down from Harry; each area hangs off it. */
+  .wmap-areas {
+    margin: 0 0 0 var(--indent);
+    padding: 0;
+    list-style: none;
+  }
+
+  .wmap-area {
+    position: relative;
+    padding: var(--area-top) 0 0 calc(var(--reach) + 0.25rem);
+  }
+
+  .wmap-area::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: var(--stem);
+  }
+
+  .wmap-area:last-child::before {
+    bottom: auto;
+    height: calc(var(--area-top) + var(--area-mid));
+  }
+
+  .wmap-area::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--area-top) + var(--area-mid) - 1px);
+    left: 0;
+    width: var(--reach);
+    height: 2px;
+    background: var(--stem);
+  }
+
+  .wmap-area-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: calc(var(--area-mid) * 2);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .wmap-area-name::-webkit-details-marker {
+    display: none;
+  }
+
+  .wmap-area-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--text-primary));
+  }
+
+  /* The count, with a sign that says it opens and closes. */
+  .wmap-area-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    color: rgb(var(--text-muted));
+  }
+
+  .wmap-area-count::after {
+    content: "+";
+    display: inline-flex;
+    width: 1.1rem;
+    height: 1.1rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(var(--rule-strong));
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: rgb(var(--accent));
+    transition: transform var(--dur-1) var(--ease);
+  }
+
+  .wmap-fold[open] .wmap-area-count::after {
+    transform: rotate(45deg);
+  }
+
+  .wmap-area-name:hover .wmap-area-title {
+    color: rgb(var(--accent));
+  }
+
+  .wmap-area-name:focus-visible {
+    outline: 3px solid rgb(var(--accent));
+    outline-offset: 3px;
+    border-radius: var(--r-sm);
+  }
+
+  .wmap-nodes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .wmap-nodes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .wmap-nodes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .wmap-node {
+    display: flex;
+    min-width: 0;
+    scroll-margin-top: 6rem;
+    flex-direction: column;
+    padding: 0.95rem 1.1rem 1rem;
+    transition: box-shadow var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  }
+
+  .wmap-node-wide {
+    grid-column: 1 / -1;
+  }
+
+  /* A node reached from a link elsewhere on the site lights up. */
+  .wmap-node:target {
+    border-color: rgb(var(--accent));
+    box-shadow: 0 0 0 3px rgba(var(--brand-500), 0.18);
+  }
+
+  /* Harry's own works in an area, not tied to one organization. */
+  .wmap-node-works {
+    border: 1px dashed rgb(var(--rule-strong));
+    border-radius: var(--r-lg);
+    background-color: rgb(var(--accent-soft));
+  }
+
+  .wmap-tie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--accent));
+  }
+
+  .wmap-ended {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: rgb(var(--text-muted));
+  }
+
+  .wmap-node-ended .wmap-tie {
+    color: rgb(var(--text-muted));
+  }
+
+  .wmap-name {
+    margin-top: 0.3rem;
+    font-family: "Playfair Display", "Playfair Display Fallback", Georgia, serif;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: rgb(var(--text-primary));
+  }
+
+  .wmap-name a {
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--rule-strong));
+    text-underline-offset: 4px;
+  }
+
+  .wmap-name a:hover {
+    color: rgb(var(--accent));
+    text-decoration-color: rgb(var(--accent));
+  }
+
+  .wmap-about {
+    margin-top: 0.6rem;
+  }
+
+  .wmap-about summary {
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: rgb(var(--text-secondary));
+    list-style: none;
+  }
+
+  .wmap-about summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wmap-about summary::before {
+    content: "+";
+    display: inline-block;
+    width: 0.75rem;
+    text-align: center;
+    color: rgb(var(--accent));
+    transition: transform var(--dur-1) var(--ease);
+  }
+
+  .wmap-about[open] summary::before {
+    transform: rotate(45deg);
+  }
+
+  .wmap-about summary:hover {
+    color: rgb(var(--accent));
+  }
+
+  .wmap-about p {
+    margin-top: 0.6rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: rgb(var(--text-secondary));
+  }
+
+  .wmap-about .wmap-connection {
+    border-left: 2px solid rgb(var(--accent));
+    padding-left: 0.75rem;
+    font-weight: 500;
+    color: rgb(var(--text-primary));
+  }
+
+  .wmap-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.25rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+
+  .wmap-site {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    color: rgb(var(--text-muted));
+  }
+
+  .wmap-site:hover {
+    color: rgb(var(--accent));
+  }
+
+  .wmap-out {
+    display: inline-block;
+    width: 0.75em;
+    height: 0.75em;
+    margin-left: 0.2em;
+    vertical-align: 0.05em;
+  }
+
+  .wmap-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 2rem;
+    border-top: 1px solid rgb(var(--nav-border));
+    padding-top: 1rem;
+    font-size: 0.8125rem;
+    color: rgb(var(--text-secondary));
+  }
+
+  .wmap-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+</style>
